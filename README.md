@@ -1,0 +1,94 @@
+# Suwayomi KOReader Plugin
+
+Suwayomi is a **KOReader plugin** that lets you browse and read manga from a running **Suwayomi server** directly on your device.
+
+This plugin is designed for **KOReader environments** (e.g., Kobo, Android, Linux) that support Lua plugins and provides a lightweight UI for:
+
+- Browsing sources and manga via the Suwayomi API
+- Viewing manga details and chapter lists
+- Downloading chapter pages to a temporary folder and opening them in KOReader
+- Configuring the Suwayomi server URL and TLS verification
+
+> Note: This plugin does **not** include a Suwayomi server implementation. You must run a compatible Suwayomi backend separately.
+
+---
+
+## 1) Quickstart (First Run)
+
+### 1.1 Install the plugin
+1. Copy the `suwayomi.koplugin/` folder into your KOReader plugins directory (e.g., `~/.koreader/plugins/` or your device's plugin folder).
+2. Launch KOReader and open the **Plugins** menu.
+3. Select **Suwayomi** to start the plugin.
+
+### 1.2 Configure server URL (First Run)
+
+On first run, the plugin prompts you to enter your Suwayomi server base URL (e.g., `https://suwayomi.local`).
+
+- If you are using a self-signed certificate, you can toggle TLS verification later under **Settings → Toggle TLS verification**.
+- If you need to change the server URL later, go to **Settings → Edit server URL**.
+
+### 1.3 Browse and open a chapter
+1. From the main menu, choose **Browse sources**.
+2. Select a source (e.g., a manga source provided by your Suwayomi server).
+3. Browse **Popular**, **Latest**, or **Search** to find a manga.
+4. Select a manga, then choose **View chapters**.
+5. Select a chapter to download and open it.
+
+On success, the plugin downloads the chapter pages to a temporary folder (inside the plugin directory under `tmp/`) and opens that folder in KOReader.
+
+---
+
+## 2) What this plugin supports (v1 scope)
+
+- **Source listing**: Browse sources available on the server.
+- **Manga listing**: View popular/latest manga and search within a source.
+- **Manga detail**: See metadata (title, author, description, status, cover, etc.).
+- **Chapter browsing**: List chapters and download pages for a selected chapter.
+- **Chapter open flow**: Downloads chapter pages to a temporary directory and launches KOReader on that directory.
+- **Settings**: Update server URL, toggle TLS verification, and run a basic health check.
+
+---
+
+## 3) Configuration details
+
+### Server URL
+The server URL is stored in KOReader settings and is required for all API calls.
+
+- Enter it during first-run, or use **Settings → Edit server URL**.
+- The URL must begin with `http://` or `https://` and include a hostname.
+
+### TLS verification
+By default, TLS certificate validation is enabled.
+
+- Toggle it via **Settings → Toggle TLS verification**.
+- Use this only when connecting to a Suwayomi server with a self-signed certificate.
+
+---
+
+## 4) Known limitations
+
+- **Server dependency**: The plugin only works with a running Suwayomi backend that implements the expected API contracts.
+- **Global search support**: Global cross-source search depends on server support. If the server does not support it, the plugin will show a “not supported” message.
+- **Temporary storage**: Downloaded chapter pages are stored under `tmp/` inside the plugin folder. The plugin attempts to clean up the previous chapter folder when opening a new chapter.
+- **No built-in library/favorites persistence**: There is no local library or bookmark syncing beyond what the server provides.
+- **KOReader API variance**: The plugin tries multiple KOReader open APIs; if your KOReader build does not expose any of them, chapter opening may fall back to launching `xdg-open`, which may not work on all devices.
+
+---
+
+## 5) Development and troubleshooting
+
+- If the plugin fails to load, ensure your KOReader installation supports Lua plugins and that the plugin folder is in the correct location.
+- If the plugin cannot connect, confirm the server URL is correct and reachable from the device/network.
+- Use **Settings → Check connection** to validate connectivity.
+
+---
+
+## 6) Where to look for more details
+
+- Implementation reference: `suwayomi/` (Lua source)
+- API mapping: `docs/api_mapping.md`
+- Architecture notes: `docs/architecture.md`
+- User guide: `docs/user_guide.md`
+- Milestone change notes: `docs/milestone_notes.md`
+- Plugin entry point: `plugin.lua`
+- Chapter pipeline (download + open logic): `suwayomi/chapter_pipeline.lua`

@@ -1,0 +1,32 @@
+# Milestone Change Notes (Phases 1–4)
+
+This document captures key implementation milestones and change notes to reduce drift between the codebase and documentation.
+
+## Phase 1 – Plugin Core and First-Run Flow
+- Established plugin entrypoint (`plugin.lua`) and KOReader action table (`M.init`).
+- Implemented configuration persistence via KOReader settings (`suwayomi/config.lua`).
+- Added first-run server URL prompt with simple validation (`suwayomi/first_run.lua`).
+
+## Phase 2 – Browsing UI (Sources / Manga)
+- Added source catalog UI with list/mosaic toggle and filters (`suwayomi/catalog.lua`).
+- Implemented GraphQL-based browsing via `suwayomi/api.lua`.
+- Introduced source detail view with tabbed “Popular”, “Latest”, and “Search”.
+- Added support for global search with grouped results and source-level error handling.
+
+## Phase 3 – Chapter Pipeline and Reader Opening
+- Added chapter list view and chapter selection flow.
+- Implemented chapter pipeline to download page assets into `tmp/` and open in KOReader (`suwayomi/chapter_pipeline.lua`).
+- Implemented multiple KOReader open API fallbacks plus `xdg-open` fallback.
+- Added cleanup policy to remove previous chapter temp folders when opening a new chapter.
+
+## Phase 4 – Stability Fixes & Cleanup
+- Fixed query parameter forwarding in network helper (`suwayomi/net.lua`).
+- Consolidated cleanup logic in `chapter_pipeline.lua` so there is a single cleanup function and a single module return.
+- Validated that chapter open flow remains integrated from manga detail in catalog UI.
+- Confirmed Task 4.3 log is complete and accurate.
+
+---
+
+## How to Use This Document
+- When making changes to browsing behavior, update both `docs/architecture.md` and `docs/user_guide.md`.
+- When updating API calls or normalization logic, update `docs/api_mapping.md` and reference the relevant section in `docs/architecture.md`.
