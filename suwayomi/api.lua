@@ -286,8 +286,9 @@ query chapters($mangaId: ID!, $page: Int!) {
 }
 ]]
 
+-- chapterId uses Int! not ID! — the ID scalar is not recognized by this server.
 local GRAPHQL_FETCH_CHAPTER_PAGES = [[
-mutation fetchChapterPages($chapterId: ID!, $format: String) {
+mutation fetchChapterPages($chapterId: Int!, $format: String) {
   fetchChapterPages(chapterId: $chapterId, format: $format) {
     urls
   }

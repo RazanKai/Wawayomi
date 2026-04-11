@@ -150,6 +150,19 @@ function M.install()
         return original_getBookInfo(self, filepath, do_cover_image)
     end
 
+    local original_extractInBackground = BookInfoManager.extractInBackground
+    if type(original_extractInBackground) == "function" then
+        BookInfoManager.extractInBackground = function(self, file, ...)
+            if type(file) == "string" and registry[file] then
+                -- Virtual item: getBookInfo handles synchronous lookup.
+                -- Skip background extraction — the file does not exist on the filesystem
+                -- and extractBookInfo would crash on lfs.attributes returning nil.
+                return
+            end
+            return original_extractInBackground(self, file, ...)
+        end
+    end
+
     installed = true
     return true
 end
