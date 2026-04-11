@@ -3,6 +3,7 @@
 
 local net = require("suwayomi.net")
 local json_codec = require("suwayomi.json_codec")
+local ok_cfg, config = pcall(require, "suwayomi.config")
 
 local M = {}
 
@@ -290,10 +291,12 @@ query chapters($mangaId: ID!, $page: Int!) {
 -- fetchSourceManga: top-level args (no input: wrapper)
 -- fetchChapters, fetchManga, fetchChapterPages: input: wrapper required
 -- chapterId uses Int! — the ID scalar is not recognized by this server.
+-- FetchChapterPagesPayload has a `pages` field ([String!]!), not `urls`.
+-- Confirmed from Suwayomi v2.1.1867 server source.
 local GRAPHQL_FETCH_CHAPTER_PAGES = [[
 mutation fetchChapterPages($chapterId: Int!, $format: String) {
   fetchChapterPages(input: { chapterId: $chapterId, format: $format }) {
-    urls
+    pages
   }
 }
 ]]
@@ -587,9 +590,20 @@ function M.fetch_chapter_page_urls(chapter_id, format)
     if not ok then
         return nil, err
     end
+    local raw_pages = {}
+    if data and data.fetchChapterPages and data.fetchChapterPages.pages then
+        raw_pages = data.fetchChapterPages.pages
+    end
     local urls = {}
-    if data and data.fetchChapterPages and data.fetchChapterPages.urls then
-        urls = data.fetchChapterPages.urls
+    for _, page in ipairs(raw_pages) do
+        if type(page) == "string" then
+            if page:sub(1, 1) == "/" then
+                local base = ok_cfg and config.get_server_url() or ""
+                table.insert(urls, base .. page)
+            else
+                table.insert(urls, page)
+            end
+        end
     end
     return urls, nil
 end

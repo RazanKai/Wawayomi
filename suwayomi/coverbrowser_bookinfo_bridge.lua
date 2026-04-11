@@ -98,6 +98,14 @@ function M.register_items(items)
                 cached_no_cover = nil,
                 cached_with_cover = nil,
             }
+            -- Pre-populate BookInfoManager DB so extractInBackground sees this filepath as already
+            -- processed and skips spawning a subprocess. The subprocess would crash on lfs.attributes
+            -- for virtual paths; KOReader's captured function references prevent our extractInBackground
+            -- patch from intercepting the call.
+            if BookInfoManager and type(BookInfoManager.saveBookInfo) == "function" then
+                local dummy = { has_meta = true, cover_fetched = true, has_cover = false }
+                pcall(BookInfoManager.saveBookInfo, BookInfoManager, filepath, dummy)
+            end
         end
     end
 end
