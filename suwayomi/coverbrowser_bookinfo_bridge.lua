@@ -61,7 +61,14 @@ local function build_virtual_bookinfo(meta, do_cover_image)
     }
 
     if do_cover_image and meta.cover_url and meta.cover_url ~= "" and RenderImage and type(RenderImage.renderImageData) == "function" then
-        local ok, data, _, err = net.download(meta.cover_url)
+        local cover_url = meta.cover_url or ""
+        if cover_url:sub(1, 1) == "/" then
+            local ok_cfg, config = pcall(require, "suwayomi.config")
+            if ok_cfg then
+                cover_url = config.get_server_url() .. cover_url
+            end
+        end
+        local ok, data, _, err = net.download(cover_url)
         if ok and data and #data > 0 then
             local bb = RenderImage:renderImageData(data, #data)
             if bb then

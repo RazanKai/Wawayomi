@@ -99,7 +99,7 @@ function M.show_settings()
                 end,
             },
             {
-                text = _("Exit"),
+                text = _("Back"),
                 callback = function()
                     UIManager:close(self)
                 end,
