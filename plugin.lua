@@ -9,9 +9,6 @@ local SuwayomiMenu = require("suwayomi.menu")
 local ui = require("suwayomi.ui")
 
 local function show_main_menu()
-    -- Sanity check: ensure the plugin activation path is visible on device.
-    ui.alert("Suwayomi plugin activated. If no UI appears, check KOReader logs.")
-
     local menu
     if SuwayomiMenu and type(SuwayomiMenu.new) == "function" then
         menu = SuwayomiMenu:new()

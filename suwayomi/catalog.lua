@@ -28,9 +28,8 @@ local function show_catalog_menu_fallback()
         return
     end
 
-    local function open_chapters_menu(context, page)
-        page = page or 1
-        local chapters, has_next, ch_err = api.get_chapter_list(context.manga_id, page)
+    local function open_chapters_menu(context)
+        local chapters, ch_err = api.fetch_chapters(context.manga_id)
         if ch_err then
             show_alert("Failed to load chapters: " .. tostring(ch_err.message or ch_err))
             return
@@ -56,25 +55,6 @@ local function show_catalog_menu_fallback()
                             show_alert("Failed to open chapter: " .. tostring(open_err and open_err.message or open_err))
                             pipeline.cleanup_temp_dir(result.dir)
                         end
-                    end,
-                })
-            end
-
-            if page > 1 then
-                table.insert(self.item_table, {
-                    text = _("< Previous page"),
-                    callback = function()
-                        UIManager:close(self)
-                        open_chapters_menu(context, page - 1)
-                    end,
-                })
-            end
-            if has_next then
-                table.insert(self.item_table, {
-                    text = _("Next page >"),
-                    callback = function()
-                        UIManager:close(self)
-                        open_chapters_menu(context, page + 1)
                     end,
                 })
             end
@@ -113,7 +93,9 @@ local function show_catalog_menu_fallback()
                 {
                     text = _("View chapters"),
                     callback = function()
-                        open_chapters_menu(ctx, 1)
+                        local enriched, detail_err = api.fetch_manga_detail(manga.id)
+                        -- detail enrichment: best-effort, do not block on failure
+                        open_chapters_menu(ctx)
                     end,
                 },
                 {
@@ -260,7 +242,7 @@ local function show_catalog_menu_fallback()
             end
 
             table.insert(self.item_table, {
-                text = _("Exit"),
+                text = _("Back"),
                 callback = function()
                     UIManager:close(self)
                 end,
