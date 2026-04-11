@@ -227,10 +227,10 @@ query sources {
 -- page (Int), query (String?). Response FetchSourceMangaPayload has:
 -- mangas: [MangaType!]! (direct array, NOT a Relay connection with nodes),
 -- hasNextPage: Boolean.
--- Assumption: mutation accepts top-level input argument -- verify on device if errors occur.
+-- Confirmed on-device: server expects top-level arguments, not input: wrapper.
 local GRAPHQL_FETCH_SOURCE_MANGA = [[
 mutation fetchSourceManga($source: String!, $type: FetchSourceMangaType!, $page: Int!, $query: String) {
-  fetchSourceManga(input: {source: $source, type: $type, page: $page, query: $query}) {
+  fetchSourceManga(source: $source, type: $type, page: $page, query: $query) {
     mangas {
       id
       sourceId
@@ -297,10 +297,10 @@ mutation fetchChapterPages($chapterId: ID!, $format: String) {
 -- Schema note (Suwayomi v2.1.x): fetchChapters mutation uses FetchChaptersInput with
 -- field mangaId: Int!. Response FetchChaptersPayload has:
 -- chapters: [ChapterType!]! (direct array, NOT paginated — returns complete chapter list).
--- Assumption: mutation accepts input wrapper argument -- verify on device if errors occur.
+-- Confirmed on-device: server expects top-level arguments, not input: wrapper.
 local GRAPHQL_FETCH_CHAPTERS = [[
 mutation fetchChapters($mangaId: Int!) {
-  fetchChapters(input: {mangaId: $mangaId}) {
+  fetchChapters(mangaId: $mangaId) {
     chapters {
       id
       url
@@ -319,10 +319,10 @@ mutation fetchChapters($mangaId: Int!) {
 -- Schema note (Suwayomi v2.1.x): fetchManga mutation uses FetchMangaInput with
 -- field id: Int!. Response FetchMangaPayload has:
 -- manga: MangaType (nested under fetchManga.manga in the response data).
--- Assumption: mutation accepts input wrapper argument -- verify on device if errors occur.
+-- Confirmed on-device: server expects top-level arguments, not input: wrapper.
 local GRAPHQL_FETCH_MANGA = [[
 mutation fetchManga($id: Int!) {
-  fetchManga(input: {id: $id}) {
+  fetchManga(id: $id) {
     manga {
       id
       sourceId

@@ -55,6 +55,7 @@ local function build_virtual_bookinfo(meta, do_cover_image)
         description = string_or_nil(meta.description),
         has_meta = true,
         cover_fetched = true,
+        cover_sizetag = "",
         has_cover = nil,
         ignore_meta = nil,
         ignore_cover = nil,
