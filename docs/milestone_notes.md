@@ -25,6 +25,14 @@ This document captures key implementation milestones and change notes to reduce 
 - Validated that chapter open flow remains integrated from manga detail in catalog UI.
 - Confirmed Task 4.3 log is complete and accurate.
 
+## v1 Release — 2026-04-11
+
+- Removed activation message shown on plugin load.
+- Corrected "Exit" label to "Back" in source catalog and settings menus.
+- Fixed cover image rendering: relative thumbnail URLs are now resolved to absolute URLs before display.
+- Fixed source search returning no results: search requests now reach the server correctly and return results.
+- Fixed chapter loading and download pipeline: live chapter page URLs are now fetched at open time, and the pipeline return contract is correct end-to-end.
+
 ---
 
 ## How to Use This Document
