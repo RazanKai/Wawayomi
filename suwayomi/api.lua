@@ -222,22 +222,26 @@ query sources {
 }
 ]]
 
+-- Schema note (Suwayomi v2.1.x): fetchSourceManga uses FetchSourceMangaInput with
+-- fields: source (Long), type (FetchSourceMangaType enum: SEARCH/POPULAR/LATEST),
+-- page (Int), query (String?). Response FetchSourceMangaPayload has:
+-- mangas: [MangaType!]! (direct array, NOT a Relay connection with nodes),
+-- hasNextPage: Boolean.
+-- Assumption: mutation accepts top-level input argument -- verify on device if errors occur.
 local GRAPHQL_FETCH_SOURCE_MANGA = [[
-mutation fetchSourceManga($source: String!, $type: SourceContentType!, $page: Int!, $query: String, $filters: JSON) {
-  fetchSourceManga(source: $source, type: $type, page: $page, query: $query, filters: $filters) {
+mutation fetchSourceManga($source: String!, $type: FetchSourceMangaType!, $page: Int!, $query: String) {
+  fetchSourceManga(input: {source: $source, type: $type, page: $page, query: $query}) {
     mangas {
-      nodes {
-        id
-        sourceId
-        url
-        title
-        thumbnailUrl
-        author
-        description
-        status
-        inLibrary
-        latestUploadedChapter
-      }
+      id
+      sourceId
+      url
+      title
+      thumbnailUrl
+      author
+      description
+      status
+      inLibrary
+      latestUploadedChapter
     }
     hasNextPage
   }
@@ -290,6 +294,53 @@ mutation fetchChapterPages($chapterId: ID!, $format: String) {
 }
 ]]
 
+-- Schema note (Suwayomi v2.1.x): fetchChapters mutation uses FetchChaptersInput with
+-- field mangaId: Int!. Response FetchChaptersPayload has:
+-- chapters: [ChapterType!]! (direct array, NOT paginated — returns complete chapter list).
+-- Assumption: mutation accepts input wrapper argument -- verify on device if errors occur.
+local GRAPHQL_FETCH_CHAPTERS = [[
+mutation fetchChapters($mangaId: Int!) {
+  fetchChapters(input: {mangaId: $mangaId}) {
+    chapters {
+      id
+      url
+      name
+      chapterNumber
+      uploadDate
+      pageCount
+      isRead
+      isBookmarked
+      lastPageRead
+    }
+  }
+}
+]]
+
+-- Schema note (Suwayomi v2.1.x): fetchManga mutation uses FetchMangaInput with
+-- field id: Int!. Response FetchMangaPayload has:
+-- manga: MangaType (nested under fetchManga.manga in the response data).
+-- Assumption: mutation accepts input wrapper argument -- verify on device if errors occur.
+local GRAPHQL_FETCH_MANGA = [[
+mutation fetchManga($id: Int!) {
+  fetchManga(input: {id: $id}) {
+    manga {
+      id
+      sourceId
+      url
+      title
+      thumbnailUrl
+      description
+      author
+      artist
+      genre
+      status
+      inLibrary
+      latestUploadedChapter
+    }
+  }
+}
+]]
+
 -- ========= Adapter functions =========
 
 function M.list_sources()
@@ -319,24 +370,47 @@ function M.list_sources()
 end
 
 function M.fetch_source_manga(source_id, kind, page, query, filters)
-    -- Prefer REST for source browsing because response contracts are stable
+    local kind_u = tostring(kind or "POPULAR")
+
+    -- Route SEARCH through the GraphQL fetchSourceManga mutation.
+    -- The REST search endpoint was unreliable in v2.1.x; the GraphQL mutation
+    -- explicitly supports type=SEARCH with a query string argument.
+    if kind_u == "SEARCH" then
+        local vars = {
+            source = tostring(source_id),
+            type = "SEARCH",
+            page = page or 1,
+            query = query or "",
+        }
+        local ok_gql, gql_data, _, gql_err = net.graphql(GRAPHQL_FETCH_SOURCE_MANGA, vars)
+        if not ok_gql then
+            return nil, gql_err
+        end
+        local fsm = gql_data and safe_field(gql_data, "fetchSourceManga")
+        if not fsm then
+            return nil, { message = "fetchSourceManga response missing", type = "parse_error" }
+        end
+        -- mangas is a direct array in FetchSourceMangaPayload (not a Relay connection)
+        local mangas_raw = safe_field(fsm, "mangas") or {}
+        if type(mangas_raw) ~= "table" then
+            mangas_raw = {}
+        end
+        local hasNext = safe_field(fsm, "hasNextPage") or false
+        return normalize_items(mangas_raw, normalize_manga), hasNext
+    end
+
+    -- Prefer REST for POPULAR/LATEST browsing; response contracts are stable
     -- across server variants (`PagedMangaListDataClass`).
     local rest_path
-    local params = nil
-    local kind_u = tostring(kind or "POPULAR")
     if kind_u == "POPULAR" then
         rest_path = string.format("/source/%s/popular/%s", tostring(source_id), tostring(page or 1))
     elseif kind_u == "LATEST" then
         rest_path = string.format("/source/%s/latest/%s", tostring(source_id), tostring(page or 1))
     else
-        rest_path = string.format("/source/%s/search", tostring(source_id))
-        params = {
-            searchTerm = query or "",
-            pageNum = page or 1,
-        }
+        rest_path = string.format("/source/%s/popular/%s", tostring(source_id), tostring(page or 1))
     end
 
-    local ok_rest, body, status_rest, rest_err = net.get(rest_path, params)
+    local ok_rest, body, status_rest, rest_err = net.get(rest_path, nil)
     if not ok_rest then
         return nil, rest_err
     end
@@ -367,7 +441,7 @@ end
 function M.get_chapter_list(manga_id, page)
     local ok, data, status, err = net.graphql(GRAPHQL_CHAPTERS, { mangaId = manga_id, page = page or 1 })
     if not ok then
-        return nil, err
+        return nil, nil, err
     end
 
     local nodes = {}
@@ -376,7 +450,7 @@ function M.get_chapter_list(manga_id, page)
     end
     local list = normalize_items(nodes, normalize_chapter)
     local hasNext = data and data.chapters and data.chapters.hasNextPage
-    return list, hasNext
+    return list, hasNext, nil
 end
 
 function M.global_search(query, page)
@@ -513,6 +587,38 @@ function M.fetch_chapter_page_urls(chapter_id, format)
         urls = data.fetchChapterPages.urls
     end
     return urls, nil
+end
+
+function M.fetch_chapters(manga_id)
+    local ok, data, _, err = net.graphql(GRAPHQL_FETCH_CHAPTERS, { mangaId = manga_id })
+    if not ok then
+        return nil, err
+    end
+    local payload = data and safe_field(data, "fetchChapters")
+    if not payload then
+        return nil, { message = "fetchChapters response missing", type = "parse_error" }
+    end
+    local chapters_raw = safe_field(payload, "chapters") or {}
+    if type(chapters_raw) ~= "table" then
+        chapters_raw = {}
+    end
+    return normalize_items(chapters_raw, normalize_chapter), nil
+end
+
+function M.fetch_manga_detail(manga_id)
+    local ok, data, _, err = net.graphql(GRAPHQL_FETCH_MANGA, { id = manga_id })
+    if not ok then
+        return nil, err
+    end
+    local payload = data and safe_field(data, "fetchManga")
+    if not payload then
+        return nil, { message = "fetchManga response missing", type = "parse_error" }
+    end
+    local raw = safe_field(payload, "manga")
+    if not raw then
+        return nil, { message = "fetchManga manga field missing", type = "not_found" }
+    end
+    return normalize_manga(raw), nil
 end
 
 function M.build_page_image_url(manga_id, chapter_index, page_index, opts)
