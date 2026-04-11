@@ -305,7 +305,7 @@ local function build_menu_items(sources, filter)
     end
     add(filter_label, { type = "filter" })
     add("Refresh sources", { type = "refresh" })
-    add("Exit", { type = "exit" })
+    add("Back", { type = "exit" })
 
     -- Separator for readability (not selectable in dialogs that present only selectable items)
     add("---", { type = "separator" })
