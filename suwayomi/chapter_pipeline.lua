@@ -109,40 +109,54 @@ local function download_and_save(url, dest_path)
     return true
 end
 
+-- Opens a file or directory in the KOReader reader.
+-- Uses apps/reader/readerui (confirmed KOReader module path; validated against koreader/koreader master).
+-- ReaderUI:showReader(file) accepts a file path; ReaderUI.instance:switchDocument(file) switches
+-- an already-open reader to a new document.
+-- If path is a directory, falls back to opening the first sorted file inside it.
 local function open_with_koreader(path)
-    -- Attempt to open a file/folder using KOReader's available API.
-    local koreader = safe_require("koreader")
-    if koreader and type(koreader.open) == "function" then
-        local ok, err = pcall(koreader.open, path)
+    local ok_rui, ReaderUI = pcall(require, "apps/reader/readerui")
+    if not ok_rui or type(ReaderUI) ~= "table" then
+        return false, "ReaderUI module unavailable"
+    end
+
+    -- Resolve directory paths to the first sorted file inside.
+    local open_path = path
+    local ok_lfs2, lfs2 = pcall(require, "lfs")
+    if ok_lfs2 and lfs2 then
+        local attr_ok, attr = pcall(lfs2.attributes, path, "mode")
+        if attr_ok and attr == "directory" then
+            local files = {}
+            local iter_ok, iter_err = pcall(function()
+                for name in lfs2.dir(path) do
+                    if name ~= "." and name ~= ".." then
+                        table.insert(files, name)
+                    end
+                end
+            end)
+            if iter_ok and #files > 0 then
+                table.sort(files)
+                open_path = path .. "/" .. files[1]
+            end
+        end
+    end
+
+    -- If a reader is already open, switch it to the new document.
+    if ReaderUI.instance and type(ReaderUI.instance.switchDocument) == "function" then
+        local ok, err = pcall(ReaderUI.instance.switchDocument, ReaderUI.instance, open_path)
         if ok then
             return true
         end
-        return false, err
+        -- Fall through to showReader on failure.
     end
 
-    local book = safe_require("koreader.book")
-    if book and type(book.open) == "function" then
-        local ok, err = pcall(book.open, path)
+    -- Open a new reader instance.
+    if type(ReaderUI.showReader) == "function" then
+        local ok, err = pcall(ReaderUI.showReader, ReaderUI, open_path)
         if ok then
             return true
         end
-        return false, err
-    end
-
-    local reader = safe_require("koreader.reader")
-    if reader and type(reader.open) == "function" then
-        local ok, err = pcall(reader.open, path)
-        if ok then
-            return true
-        end
-        return false, err
-    end
-
-    -- Fallback: attempt to launch via shell (may not work on all devices).
-    local cmd = "xdg-open '" .. path .. "'"
-    local res = os.execute(cmd)
-    if res == 0 or res == true then
-        return true
+        return false, tostring(err)
     end
 
     return false, "No known KOReader open API available"
