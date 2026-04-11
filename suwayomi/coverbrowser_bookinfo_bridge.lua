@@ -4,6 +4,7 @@
 local M = {}
 
 local net = require("suwayomi.net")
+local ok_lfs, lfs = pcall(require, "lfs")
 
 local installed = false
 local BookInfoManager = nil
@@ -157,6 +158,9 @@ function M.install()
                 -- Virtual item: getBookInfo handles synchronous lookup.
                 -- Skip background extraction — the file does not exist on the filesystem
                 -- and extractBookInfo would crash on lfs.attributes returning nil.
+                return
+            end
+            if type(file) == "string" and ok_lfs and lfs and not lfs.attributes(file) then
                 return
             end
             return original_extractInBackground(self, file, ...)

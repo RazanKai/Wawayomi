@@ -286,10 +286,13 @@ query chapters($mangaId: ID!, $page: Int!) {
 }
 ]]
 
--- chapterId uses Int! not ID! — the ID scalar is not recognized by this server.
+-- Confirmed on-device mutation argument styles:
+-- fetchSourceManga: top-level args (no input: wrapper)
+-- fetchChapters, fetchManga, fetchChapterPages: input: wrapper required
+-- chapterId uses Int! — the ID scalar is not recognized by this server.
 local GRAPHQL_FETCH_CHAPTER_PAGES = [[
 mutation fetchChapterPages($chapterId: Int!, $format: String) {
-  fetchChapterPages(chapterId: $chapterId, format: $format) {
+  fetchChapterPages(input: { chapterId: $chapterId, format: $format }) {
     urls
   }
 }
