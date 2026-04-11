@@ -116,8 +116,14 @@ function M.install()
     end
 
     local ok_ri, ri = pcall(require, "ui/renderimage")
-    if ok_ri then
+    if ok_ri and type(ri) == "table" and type(ri.renderImageData) == "function" then
         RenderImage = ri
+    end
+    if not RenderImage then
+        local ok_log, log = pcall(require, "logger")
+        if ok_log then
+            log.warn("suwayomi: RenderImage unavailable — covers will not render in mosaic view")
+        end
     end
 
     BookInfoManager = bi

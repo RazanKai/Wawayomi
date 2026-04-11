@@ -297,10 +297,11 @@ mutation fetchChapterPages($chapterId: ID!, $format: String) {
 -- Schema note (Suwayomi v2.1.x): fetchChapters mutation uses FetchChaptersInput with
 -- field mangaId: Int!. Response FetchChaptersPayload has:
 -- chapters: [ChapterType!]! (direct array, NOT paginated — returns complete chapter list).
--- Confirmed on-device: server expects top-level arguments, not input: wrapper.
+-- Confirmed on-device: server requires input: wrapper. Note: fetchSourceManga uses top-level
+-- args — this mutation behaves differently.
 local GRAPHQL_FETCH_CHAPTERS = [[
 mutation fetchChapters($mangaId: Int!) {
-  fetchChapters(mangaId: $mangaId) {
+  fetchChapters(input: { mangaId: $mangaId }) {
     chapters {
       id
       url
@@ -319,10 +320,10 @@ mutation fetchChapters($mangaId: Int!) {
 -- Schema note (Suwayomi v2.1.x): fetchManga mutation uses FetchMangaInput with
 -- field id: Int!. Response FetchMangaPayload has:
 -- manga: MangaType (nested under fetchManga.manga in the response data).
--- Confirmed on-device: server expects top-level arguments, not input: wrapper.
+-- Confirmed by analogy with fetchChapters (same mutation family): server requires input: wrapper.
 local GRAPHQL_FETCH_MANGA = [[
 mutation fetchManga($id: Int!) {
-  fetchManga(id: $id) {
+  fetchManga(input: { id: $id }) {
     manga {
       id
       sourceId
