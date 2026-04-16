@@ -7,9 +7,9 @@ KO_HOME_DIR="${HOME}/.config/koreader"
 KO_DIR="${HOME}/koreader"
 APPIMAGE="${KO_DIR}/koreader-v2026.03-x86_64.AppImage"
 APP_ROOT="${KO_DIR}/squashfs-root"
-DISPLAY_NUM=":99"
+DISPLAY_NUM=":87"
 DISPLAY_INDEX="${DISPLAY_NUM#:}"
-VNC_PORT="5999"
+VNC_PORT="5987"
 VNC_PASSWORD="virdevenv"
 PID_DIR="/tmp"
 XVFB_PID_FILE="${PID_DIR}/virdevenv-xvfb.pid"
@@ -21,8 +21,8 @@ APP_LOG="${PID_DIR}/virdevenv-koreader.log"
 XSOCK="/tmp/.X11-unix/X${DISPLAY_INDEX}"
 
 # KOReader version: v2026.03 (exact AppImage match)
-# Display: :99
-# VNC port: 5999
+# Display: :87
+# VNC port: 5987
 # Auth mode: password
 # VNC password: virdevenv
 
@@ -50,12 +50,19 @@ rm -f "$XVFB_PID_FILE" "$VNC_PID_FILE" "$APP_PID_FILE"
 Xvfb "$DISPLAY_NUM" -screen 0 1024x768x24 -nolisten tcp >"$XVFB_LOG" 2>&1 &
 echo $! >"$XVFB_PID_FILE"
 
-for _ in $(seq 1 100); do
+for _ in $(seq 1 200); do
     [[ -S "$XSOCK" ]] && break
+    sleep 0.05
 done
 
 if [[ ! -S "$XSOCK" ]]; then
     echo "Xvfb did not create $XSOCK" >&2
+    exit 1
+fi
+
+XVFB_PID="$(cat "$XVFB_PID_FILE")"
+if ! kill -0 "$XVFB_PID" 2>/dev/null; then
+    echo "Xvfb on $DISPLAY_NUM did not start; display may be in use by another process." >&2
     exit 1
 fi
 
