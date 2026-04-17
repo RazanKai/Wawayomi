@@ -2,9 +2,11 @@
 -- Provides a lightweight source browsing experience with a global search entry.
 
 local api = require("suwayomi.api")
-local cover_results = require("suwayomi.coverbrowser_results")
+local results_menu = require("suwayomi.results_menu")
+local MangaInfoWidget = require("suwayomi.widgets.MangaInfoWidget")
 local pipeline = require("suwayomi.chapter_pipeline")
 local ui = require("suwayomi.ui")
+local logger = require("logger")
 local ok_menu, BaseMenu = pcall(require, "ui/widget/menu")
 local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
 local ok_gettext, _ = pcall(require, "gettext")
@@ -32,6 +34,10 @@ local function show_catalog_menu_fallback()
         local chapters, ch_err = api.fetch_chapters(context.manga_id)
         if ch_err then
             show_alert("Failed to load chapters: " .. tostring(ch_err.message or ch_err))
+            return
+        end
+        if not chapters or #chapters == 0 then
+            show_alert("No chapters available for this manga.")
             return
         end
 
@@ -73,6 +79,13 @@ local function show_catalog_menu_fallback()
     end
 
     local function open_manga_menu(source, manga)
+        local enriched, detail_err = api.fetch_manga_detail(manga.id)
+        if enriched then
+            manga = enriched
+        elseif detail_err then
+            logger.warn("[suwayomi] open_manga_menu failed to enrich:", tostring(detail_err.message or detail_err))
+        end
+
         local ctx = {
             manga_id = manga.id,
             source_id = source.id,
@@ -80,40 +93,27 @@ local function show_catalog_menu_fallback()
             title = manga.title,
             cover = manga.cover,
             author = manga.author,
+            artist = manga.artist,
+            genre = manga.genre,
             status = manga.status,
+            description = manga.description,
         }
 
-        local MangaMenu = BaseMenu:extend({})
-        function MangaMenu:init()
-            self.title = _("Manga")
-            self.item_table = {
-                { text = _("Title") .. ": " .. tostring(manga.title or "<unknown>"), enabled = false },
-                { text = _("Author") .. ": " .. tostring(manga.author or ""), enabled = false },
-                { text = _("Status") .. ": " .. tostring(manga.status or ""), enabled = false },
-                {
-                    text = _("View chapters"),
-                    callback = function()
-                        local enriched, detail_err = api.fetch_manga_detail(manga.id)
-                        -- detail enrichment: best-effort, do not block on failure
-                        open_chapters_menu(ctx)
-                    end,
-                },
-                {
-                    text = _("Back"),
-                    callback = function()
-                        UIManager:close(self)
-                    end,
-                },
-            }
-            BaseMenu.init(self)
-        end
+        local info_widget = MangaInfoWidget:new {
+            title = manga.title or _("Manga"),
+            source = source,
+            manga = manga,
+            on_view_chapters = function()
+                open_chapters_menu(ctx)
+            end,
+        }
 
-        UIManager:show(MangaMenu:new())
+        UIManager:show(info_widget)
     end
 
     local function open_source_results_menu(source, kind, page)
         local function launch_results(search_query)
-            local ok, err = cover_results.show({
+            local ok, err = results_menu.show({
                 source = source,
                 kind = kind,
                 fetch_page = function(target_page)

@@ -59,10 +59,35 @@ end
 
 local function normalize_manga(raw)
     local title = safe_text(safe_field(raw, "title") or safe_field(raw, "name"), "")
-    local author = safe_text(safe_field(raw, "author") or safe_field(raw, "artist"), "")
+    local author = safe_text(safe_field(raw, "author"), "")
+    local artist = safe_text(safe_field(raw, "artist"), "")
+    local genre_raw = safe_field(raw, "genre")
+    local genre = ""
+    if type(genre_raw) == "table" then
+        local pieces = {}
+        for _, part in ipairs(genre_raw) do
+            if type(part) == "string" and part:match("%S") then
+                table.insert(pieces, part)
+            end
+        end
+        genre = table.concat(pieces, ", ")
+    else
+        genre = safe_text(genre_raw, "")
+    end
     local description = safe_text(safe_field(raw, "description"), "")
     local status = safe_text(safe_field(raw, "status"), "")
-    local cover = safe_text(safe_field(raw, "thumbnailUrl") or safe_field(raw, "cover"), "")
+    local cover = safe_text(safe_field(raw, "cover") or safe_field(raw, "thumbnailUrl"), "")
+    if type(cover) == "string" and cover:sub(1, 1) == "/" and ok_cfg and config and type(config.get_server_url) == "function" then
+        local base = config.get_server_url() or ""
+        if base:sub(-1) == "/" then
+            base = base:sub(1, -2)
+        end
+        cover = base .. cover
+    end
+    local updated_at = safe_field(raw, "latestUploadedChapter")
+    if type(updated_at) == "table" then
+        updated_at = safe_text(safe_field(updated_at, "id") or safe_field(updated_at, "url") or safe_field(updated_at, "name"), "")
+    end
     return {
         id = safe_field(raw, "id") or safe_field(raw, "mangaId") or safe_field(raw, "uuid"),
         source_id = safe_field(raw, "sourceId") or safe_field(raw, "source") or "",
@@ -70,10 +95,12 @@ local function normalize_manga(raw)
         url = safe_field(raw, "url") or "",
         cover = cover,
         author = author,
+        artist = artist,
+        genre = genre,
         description = description,
         status = status,
         in_library = safe_field(raw, "inLibrary") or false,
-        updated_at = safe_field(raw, "latestUploadedChapter") or nil,
+        updated_at = updated_at,
     }
 end
 
@@ -224,14 +251,14 @@ query sources {
 ]]
 
 -- Schema note (Suwayomi v2.1.x): fetchSourceManga uses FetchSourceMangaInput with
--- fields: source (Long), type (FetchSourceMangaType enum: SEARCH/POPULAR/LATEST),
+-- fields: source (LongString), type (FetchSourceMangaType enum: SEARCH/POPULAR/LATEST),
 -- page (Int), query (String?). Response FetchSourceMangaPayload has:
 -- mangas: [MangaType!]! (direct array, NOT a Relay connection with nodes),
 -- hasNextPage: Boolean.
--- Confirmed on-device: server expects top-level arguments, not input: wrapper.
+-- Confirmed on-device: server requires an input: wrapper for this mutation.
 local GRAPHQL_FETCH_SOURCE_MANGA = [[
-mutation fetchSourceManga($source: String!, $type: FetchSourceMangaType!, $page: Int!, $query: String) {
-  fetchSourceManga(source: $source, type: $type, page: $page, query: $query) {
+mutation fetchSourceManga($input: FetchSourceMangaInput!) {
+  fetchSourceManga(input: $input) {
     mangas {
       id
       sourceId
@@ -239,10 +266,14 @@ mutation fetchSourceManga($source: String!, $type: FetchSourceMangaType!, $page:
       title
       thumbnailUrl
       author
+      artist
+      genre
       description
       status
       inLibrary
-      latestUploadedChapter
+      latestUploadedChapter {
+        id
+      }
     }
     hasNextPage
   }
@@ -250,7 +281,7 @@ mutation fetchSourceManga($source: String!, $type: FetchSourceMangaType!, $page:
 ]]
 
 local GRAPHQL_MANGA_DETAIL = [[
-query manga($id: ID!) {
+query manga($id: Int!) {
   manga(id: $id) {
     id
     sourceId
@@ -263,14 +294,16 @@ query manga($id: ID!) {
     genre
     status
     inLibrary
-    latestUploadedChapter
+    latestUploadedChapter {
+      id
+    }
   }
 }
 ]]
 
 local GRAPHQL_CHAPTERS = [[
-query chapters($mangaId: ID!, $page: Int!) {
-  chapters(mangaId: $mangaId, page: $page) {
+query chapters($mangaId: Int!, $limit: Int!) {
+  chapters(condition: { mangaId: $mangaId }, first: $limit) {
     nodes {
       id
       url
@@ -282,7 +315,9 @@ query chapters($mangaId: ID!, $page: Int!) {
       isBookmarked
       lastPageRead
     }
-    hasNextPage
+    pageInfo {
+      hasNextPage
+    }
   }
 }
 ]]
@@ -304,8 +339,7 @@ mutation fetchChapterPages($chapterId: Int!, $format: String) {
 -- Schema note (Suwayomi v2.1.x): fetchChapters mutation uses FetchChaptersInput with
 -- field mangaId: Int!. Response FetchChaptersPayload has:
 -- chapters: [ChapterType!]! (direct array, NOT paginated — returns complete chapter list).
--- Confirmed on-device: server requires input: wrapper. Note: fetchSourceManga uses top-level
--- args — this mutation behaves differently.
+-- Confirmed on-device: server requires input: wrapper. Note: fetchSourceManga also uses input wrapper.
 local GRAPHQL_FETCH_CHAPTERS = [[
 mutation fetchChapters($mangaId: Int!) {
   fetchChapters(input: { mangaId: $mangaId }) {
@@ -343,7 +377,9 @@ mutation fetchManga($id: Int!) {
       genre
       status
       inLibrary
-      latestUploadedChapter
+      latestUploadedChapter {
+        id
+      }
     }
   }
 }
@@ -385,10 +421,12 @@ function M.fetch_source_manga(source_id, kind, page, query, filters)
     -- explicitly supports type=SEARCH with a query string argument.
     if kind_u == "SEARCH" then
         local vars = {
-            source = tostring(source_id),
-            type = "SEARCH",
-            page = page or 1,
-            query = query or "",
+            input = {
+                source = tostring(source_id),
+                type = "SEARCH",
+                page = page or 1,
+                query = query or "",
+            },
         }
         local ok_gql, gql_data, _, gql_err = net.graphql(GRAPHQL_FETCH_SOURCE_MANGA, vars)
         if not ok_gql then
@@ -434,7 +472,8 @@ function M.fetch_source_manga(source_id, kind, page, query, filters)
 end
 
 function M.get_manga_detail(manga_id)
-    local ok, data, status, err = net.graphql(GRAPHQL_MANGA_DETAIL, { id = manga_id })
+    local id_num = tonumber(manga_id) or manga_id
+    local ok, data, status, err = net.graphql(GRAPHQL_MANGA_DETAIL, { id = id_num })
     if not ok then
         return nil, err
     end
@@ -447,18 +486,19 @@ function M.get_manga_detail(manga_id)
 end
 
 function M.get_chapter_list(manga_id, page)
-    local ok, data, status, err = net.graphql(GRAPHQL_CHAPTERS, { mangaId = manga_id, page = page or 1 })
+    local ok, data, status, err = net.graphql(GRAPHQL_FETCH_CHAPTERS, {
+        mangaId = tonumber(manga_id) or manga_id,
+    })
     if not ok then
         return nil, nil, err
     end
 
     local nodes = {}
-    if data and data.chapters and data.chapters.nodes then
-        nodes = data.chapters.nodes
+    if data and data.fetchChapters and data.fetchChapters.chapters then
+        nodes = data.fetchChapters.chapters
     end
     local list = normalize_items(nodes, normalize_chapter)
-    local hasNext = data and data.chapters and data.chapters.hasNextPage
-    return list, hasNext, nil
+    return list, false, nil
 end
 
 function M.global_search(query, page)
