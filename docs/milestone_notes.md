@@ -25,6 +25,20 @@ This document captures key implementation milestones and change notes to reduce 
 - Validated that chapter open flow remains integrated from manga detail in catalog UI.
 - Confirmed Task 4.3 log is complete and accurate.
 
+## Stage 2 Rework — 2026-04-18
+
+This session replaced three subsystems that were insufficient for reliable chapter reading on device:
+
+- **Cover subsystem**: Custom `Menu` subclass chain replaced CoverBrowser. `CoverCache` stores covers on disk with magic-byte extension detection; `MangaInfoWidget` provides a dedicated manga detail screen. No CoverBrowser dependency.
+- **Chapter subsystem**: Four-layer architecture (`ReadingSession`, `ChapterResolver`, `ChapterStore`, `ReaderBridge`) replaced the `chapter_pipeline` download-and-open flow. Features: deterministic prefetch, cache retention scoped to current+next chapter, CBZ-based reader open via `DocumentRegistry`, and automatic next-chapter advancement on `EndOfBook` events.
+- **Reader lifecycle**: `ReaderBridge` hooks into `ReaderUI.instance` via `WidgetContainer` injection to emit structured events (`end_of_book`, `reader_closed`, `reader_opened`, `go_back_requested`), replacing the fragile menu callback hijack pattern.
+
+**Why v1 subsystems were insufficient**: The v1 `chapter_pipeline` used a temp-directory-per-chapter model with no cache scoping — every chapter opened scavenged disk space indefinitely and the previous temp directory was removed before the next was ready, causing race conditions. The old reader-open path relied on menu callbacks that fired unpredictably relative to the reader lifecycle, producing silent failures and lost navigation state. No prefetch meant chapter transitions required a full download wait. The new architecture addresses all three: scoped cache retention, event-driven reader state machine, and background prefetch of the next chapter.
+
+**Patterns adopted from rakuyomi**: Session-level orchestrator (`ReadingSession`) driving a clear layer separation; `ChapterResolver` for deterministic chapter ordering; `ChapterStore` as the single authoritative cache entry point; `ReaderBridge` as the sole reader lifecycle abstraction; structured `session_transition` logging for observability.
+
+---
+
 ## v1 Release — 2026-04-11
 
 - Removed activation message shown on plugin load.
