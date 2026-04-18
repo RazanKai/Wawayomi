@@ -7,8 +7,6 @@ local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
 local ok_infomessage, InfoMessage = pcall(require, "ui/widget/infomessage")
 local ok_inputdialog, InputDialog = pcall(require, "ui/widget/inputdialog")
 
-M.supports_select = false
-
 local function safe_alert(message)
     if ok_infomessage and UIManager then
         local dialog = InfoMessage:new({ text = tostring(message) })
