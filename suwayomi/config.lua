@@ -7,6 +7,7 @@ local M = {}
 local STORAGE_KEY_PREFIX = "suwayomi_"
 local SERVER_URL_KEY = STORAGE_KEY_PREFIX .. "server_url"
 local UNSAFE_TLS_KEY = STORAGE_KEY_PREFIX .. "unsafe_tls"
+local READER_HIJACK_FILEMANAGER_KEY = STORAGE_KEY_PREFIX .. "reader_hijack_filemanager"
 
 local backend = nil
 local backend_type = nil
@@ -300,6 +301,22 @@ end
 
 function M.set_unsafe_tls_enabled(enabled)
     local ok = persist(UNSAFE_TLS_KEY, not not enabled)
+    if not ok or M.get_backend_type() == "volatile" then
+        warn_no_persistence()
+    end
+    return ok
+end
+
+function M.is_reader_filemanager_hijack_enabled()
+    local value = retrieve(READER_HIJACK_FILEMANAGER_KEY, true)
+    if value == nil then
+        return true
+    end
+    return not not value
+end
+
+function M.set_reader_filemanager_hijack_enabled(enabled)
+    local ok = persist(READER_HIJACK_FILEMANAGER_KEY, not not enabled)
     if not ok or M.get_backend_type() == "volatile" then
         warn_no_persistence()
     end

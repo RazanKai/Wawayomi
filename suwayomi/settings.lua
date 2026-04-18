@@ -80,6 +80,16 @@ function M.show_settings()
                 end,
             },
             {
+                text = _("Reader file-cabinet hijack") .. ": "
+                    .. (config.is_reader_filemanager_hijack_enabled() and _("enabled") or _("disabled")),
+                callback = function()
+                    local enabled = config.is_reader_filemanager_hijack_enabled()
+                    config.set_reader_filemanager_hijack_enabled(not enabled)
+                    local mode = config.is_reader_filemanager_hijack_enabled() and _("enabled") or _("disabled")
+                    ui.alert(_("Reader file-cabinet hijack") .. ": " .. mode)
+                end,
+            },
+            {
                 text = _("Check connection"),
                 callback = function()
                     local ok, err = net.health_check()

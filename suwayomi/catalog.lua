@@ -4,7 +4,7 @@
 local api = require("suwayomi.api")
 local results_menu = require("suwayomi.results_menu")
 local MangaInfoWidget = require("suwayomi.widgets.MangaInfoWidget")
-local pipeline = require("suwayomi.chapter_pipeline")
+local reading_session = require("suwayomi.reading_session")
 local ui = require("suwayomi.ui")
 local logger = require("logger")
 local ok_menu, BaseMenu = pcall(require, "ui/widget/menu")
@@ -51,15 +51,18 @@ local function show_catalog_menu_fallback()
                 table.insert(self.item_table, {
                     text = label,
                     callback = function()
-                        local result, err = pipeline.prepare_chapter_assets(context.manga_id, chap.id)
-                        if not result then
-                            show_alert("Failed to prepare chapter: " .. tostring(err and err.message or err))
-                            return
-                        end
-                        local ok, open_err = pipeline.open_assets_in_reader(result)
+                        local ok, open_err = reading_session.open_chapter({
+                            source_id = context.source_id,
+                            manga_id = context.manga_id,
+                            chapter = chap,
+                            chapters = chapters,
+                            on_return_callback = function()
+                                open_chapters_menu(context)
+                            end,
+                        })
                         if not ok then
                             show_alert("Failed to open chapter: " .. tostring(open_err and open_err.message or open_err))
-                            pipeline.cleanup_temp_dir(result.dir)
+                            return
                         end
                     end,
                 })
@@ -498,23 +501,17 @@ local function show_manga_detail(context)
                 end
                 if action.type == "chapter" then
                     local chapter = action.chapter
-                    local result, err = pipeline.prepare_chapter_assets(context.manga_id, chapter.id)
-                    if not result then
-                        show_alert("Failed to prepare chapter: " .. tostring(err and err.message or err))
-                    else
-                        local ok, open_err = pipeline.open_assets_in_reader(result)
-                        if not ok then
-                            show_alert("Failed to open chapter: " .. tostring(open_err and open_err.message or open_err))
-                            pipeline.cleanup_temp_dir(result.dir)
-                        else
-                            show_alert(
-                                string.format(
-                                    "Chapter opened successfully (%d pages). Temporary assets stored at %s.",
-                                    result.count,
-                                    result.dir
-                                )
-                            )
-                        end
+                    local ok, open_err = reading_session.open_chapter({
+                        source_id = context.source_id,
+                        manga_id = context.manga_id,
+                        chapter = chapter,
+                        chapters = chapters,
+                        on_return_callback = function()
+                            show_manga_detail(context)
+                        end,
+                    })
+                    if not ok then
+                        show_alert("Failed to open chapter: " .. tostring(open_err and open_err.message or open_err))
                     end
                 end
 
@@ -879,6 +876,7 @@ end
 
 local M = {}
 M.show_source_catalog = function()
+    reading_session.on_plugin_open()
     if ui.supports_select ~= true then
         return show_catalog_menu_fallback()
     end

@@ -7,6 +7,7 @@ local config = require("suwayomi.config")
 local first_run = require("suwayomi.first_run")
 local SuwayomiMenu = require("suwayomi.menu")
 local ui = require("suwayomi.ui")
+local cbz_document = require("suwayomi.cbz_document")
 
 local function show_main_menu()
     local menu
