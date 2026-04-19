@@ -514,7 +514,10 @@ function M.global_search(query, page)
         page = page or 1,
     }
 
-    local ok, body, status, err = net.get("/sources/all/search", params)
+    local ok, body, status, err = net.get_raw("/sources/all/search", params)
+    if not ok and status == 404 then
+        ok, body, status, err = net.get("/sources/all/search", params)
+    end
     if not ok then
         return nil, err
     end

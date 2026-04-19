@@ -177,6 +177,14 @@ function M.build_api_v1_url(path, query)
     return build_api_v1(path, query)
 end
 
+function M.get_raw(path, query)
+    local url, err = build_url(path, query)
+    if not url then
+        return false, nil, nil, normalize_error(err)
+    end
+    return do_request("GET", url, nil, { ["Accept"] = "application/json" })
+end
+
 function M.get(path, query)
     local url, err = build_api_v1(path, query)
     if not url then
