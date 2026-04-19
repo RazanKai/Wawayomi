@@ -21,7 +21,6 @@ suwayomi/
 ├── api.lua              # GraphQL/REST adapter, response normalization
 ├── catalog.lua          # Source/manga/chapter browsing UI
 ├── cbz_document.lua     # CBZ document provider registration
-├── chapter_pipeline.lua # Legacy chapter download + temp-dir pipeline
 ├── chapter_resolver.lua # Deterministic next-chapter selection
 ├── chapter_store.lua    # CBZ assembly, cache paths, prefetch state, retention
 ├── config.lua           # Server URL + TLS settings persistence
@@ -29,7 +28,7 @@ suwayomi/
 ├── first_run.lua        # First-run server URL prompt
 ├── log.lua              # Structured logging facade
 ├── menu.lua             # Core menu widget
-├── net.lua              # HTTP client (koreader.http + LuaSec fallback)
+├── net.lua              # HTTP client (koreader.http plus ssl.https / socket.http + ltn12 fallback)
 ├── reader_bridge.lua    # Reader lifecycle event hooks + reader open/switch
 ├── reading_session.lua  # Chapter-open orchestrator: prefetch, retention, transitions
 ├── results_menu.lua     # Search results menu
@@ -62,7 +61,7 @@ graph TD
 
 - Cache location: `~/.config/koreader/plugins/suwayomi.koplugin/cache/covers/`
 - Key: `<sourceId>_<mangaId>`
-- Supports `.jpg`, `.png`, `.webp` — extension detected via magic bytes (JFIF, PNG, RIFF/WEBP headers)
+- Supports `.jpg`, `.png`, `.webp` — extension is detected from PNG and RIFF/WEBP headers; JPG is a silent fallback when the filename does not carry an explicit extension.
 - Download: `socket.http` + `ltn12` (KOReader) with shell fallback (`curl`/`wget`)
 - No CoverBrowser dependency — covers stored as plain files
 

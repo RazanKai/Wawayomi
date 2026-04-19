@@ -13,7 +13,7 @@ This document explains how to use the Suwayomi KOReader plugin with a running Su
 When you launch Suwayomi for the first time, you will be prompted to enter your Suwayomi server base URL (e.g., `https://suwayomi.local`).
 
 - The URL must begin with `http://` or `https://` and include a hostname.
-- If you enter an invalid URL, you will be prompted again.
+- Trailing slashes are stripped automatically.
 
 ## Main Menu
 
@@ -54,7 +54,7 @@ Global search is a fan-out search across all sources.
 Selecting a manga shows metadata (title, author, description, status).
 
 ### Chapter list
-From the manga detail screen, choose **View chapters**.
+From the manga detail screen, choose **Read chapters**.
 
 - Use page navigation (`< Previous page`, `Next page >`) if there are multiple pages.
 - Select a chapter to download and open.
@@ -63,13 +63,14 @@ From the manga detail screen, choose **View chapters**.
 
 When you open a chapter:
 
-1. The plugin downloads all page images into a temporary folder under `tmp/` inside the plugin directory.
-2. The plugin attempts to open that folder in KOReader via available APIs.
-3. If it cannot open via KOReader APIs, it falls back to `xdg-open`.
+1. The plugin resolves the chapter’s page URLs via GraphQL.
+2. It downloads the page images and assembles them into a single `.cbz` archive under `~/.config/koreader/plugins/suwayomi.koplugin/cache/chapters/`.
+3. The archive is opened in KOReader using the reader open APIs. If a reader session is already open, KOReader switches documents; otherwise it opens the reader.
+4. When the chapter finishes, the plugin can automatically advance to the next chapter on `EndOfBook`.
 
-**Temporary folder behavior**:
-- The previous chapter’s temp folder is deleted when opening a new chapter.
-- If opening the chapter fails, the temp folder is deleted immediately to avoid stale storage.
+**Cache behavior:**
+- The plugin retains the current and next chapter CBZ files.
+- Older chapter archives are evicted automatically to avoid stale cache growth.
 
 ## Settings
 
@@ -88,9 +89,30 @@ From **Settings**, you can:
 ### No sources are shown
 - Confirm the server is running and that the configured server URL points to the correct backend.
 
-### Global search shows “not supported”
-- The server does not implement the global search endpoint; only source-specific browsing is available.
-
 ### Chapters fail to open
-- The plugin may fail to open if your KOReader build does not expose required open APIs.
-- In that case, the plugin attempts `xdg-open`, which may not work on some devices.
+- The plugin downloads and opens chapters as CBZ archives in KOReader.
+- If opening fails, use the KOReader logs and `~/.config/koreader/crash.log` to diagnose the issue.
+
+## Known Limitations
+
+- **Server dependency**: The plugin only works with a running Suwayomi backend that implements the expected API contracts.
+- **Global search support**: Global cross-source search depends on server support. If the server does not support it, only source-specific browsing is available.
+- **Temporary storage**: Downloaded chapter archives are stored under `cache/chapters/` inside the plugin cache directory.
+- **No built-in library/favorites persistence**: There is no local library or bookmark syncing beyond what the server provides.
+- **KOReader API variance**: The plugin uses KOReader reader open APIs; if reader open fails, the issue must be resolved through KOReader compatibility rather than an `xdg-open` fallback.
+
+## Development and troubleshooting
+
+- If the plugin fails to load, ensure your KOReader installation supports Lua plugins and that the plugin folder is in the correct location.
+- If the plugin cannot connect, confirm the server URL is correct and reachable from the network.
+- Use **Settings → Check connection** to validate connectivity.
+
+## Where to look for more details
+
+- Implementation reference: `suwayomi/` (Lua source)
+- API mapping: `docs/api_mapping.md`
+- Architecture notes: `docs/architecture.md`
+- User guide: `docs/user_guide.md`
+- Milestone change notes: `docs/milestone_notes.md`
+- Plugin entry point: `plugin.lua`
+- Reading session and chapter flow: `suwayomi/reading_session.lua`

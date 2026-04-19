@@ -2,6 +2,8 @@
 
 This document captures key implementation milestones and change notes to reduce drift between the codebase and documentation.
 
+> NOTE: Sections above **Stage 2 Rework** are historical. They describe the original v1 temp-folder chapter pipeline and reader-open fallbacks that were replaced by the current Stage-2 architecture.
+
 ## Phase 1 – Plugin Core and First-Run Flow
 - Established plugin entrypoint (`plugin.lua`) and KOReader action table (`M.init`).
 - Implemented configuration persistence via KOReader settings (`suwayomi/config.lua`).
@@ -42,13 +44,12 @@ This session replaced three subsystems that were insufficient for reliable chapt
 ## v1 Release — 2026-04-11
 
 - Removed activation message shown on plugin load.
-- Corrected "Exit" label to "Back" in source catalog and settings menus.
+- Corrected the settings menu and catalog fallback menu label from `Exit` to `Back`; the primary main menu still uses `Exit`.
 - Fixed cover image rendering: relative thumbnail URLs are now resolved to absolute URLs before display.
 - Fixed source search returning no results: search requests now reach the server correctly and return results.
 - Fixed chapter loading and download pipeline: live chapter page URLs are now fetched at open time, and the pipeline return contract is correct end-to-end.
 
----
-
 ## How to Use This Document
+
 - When making changes to browsing behavior, update both `docs/architecture.md` and `docs/user_guide.md`.
 - When updating API calls or normalization logic, update `docs/api_mapping.md` and reference the relevant section in `docs/architecture.md`.

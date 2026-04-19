@@ -1,24 +1,18 @@
 # Suwayomi API Mapping (Verified)
 
-This document captures the verified API contracts for Suwayomi as of the latest server behavior. Suwayomi is **GraphQL-first** for plugin-facing browsing and metadata, with a **REST v1** backend used primarily for serving chapter image bytes and some legacy list endpoints.
-
----
+This document captures the verified API contracts for the Stage-2 Suwayomi plugin.
+The plugin is GraphQL-first for browsing and metadata, with REST used for page-image bytes and the live popular/latest endpoints.
 
 ## Auth
-- Supported mechanisms (all apply to GraphQL and REST):
-  - Bearer token (`Authorization: Bearer <token>`)
-  - Session cookie
-  - Token query parameter (`?token=<token>`)
-  - Legacy BASIC_AUTH / SIMPLE_LOGIN modes (not covered in this plugin yet)
-
----
+- The plugin expects unauthenticated server access. It does not send credentials.
+- If a server requires authentication, the plugin will not authenticate and requests will fail.
 
 ## GraphQL Endpoint (Primary)
 - URL: **`/api/graphql`**
 - Requests: POST with JSON payload `{ "query": "...", "variables": { ... } }`
-- Response: `{ "data": { ... } }` (or `{ "errors": [...] }` on failure)
+- Response: standard GraphQL `{ "data": { ... } }` or `{ "errors": [...] }`
 
-### 1) Sources List
+### 1) Sources
 **Query**: `sources`
 
 **Response shape (relevant fields):**
@@ -44,100 +38,154 @@ This document captures the verified API contracts for Suwayomi as of the latest 
 }
 ```
 
-### 2) Source Manga Browse / Search (GraphQL mutation)
-**Mutation**: `fetchSourceManga(source, type, page, query?, filters?)`
+### 2) Source manga browse / search
+**Mutation**: `fetchSourceManga(input: FetchSourceMangaInput!)`
 
-- `type`: one of `SEARCH`, `POPULAR`, `LATEST`
-- Returns:
-  - `mangas.nodes` (list of manga metadata)
-  - `hasNextPage` (boolean)
+**Input shape:**
+- `source: LongString!`
+- `type: FetchSourceMangaType!` (`SEARCH`, `POPULAR`, `LATEST`)
+- `page: Int!`
+- `query: String`
+- `filters: [FilterChangeInput!]`
+- `clientMutationId: String`
 
-**Manga node fields (relevant):**
-- `id`, `sourceId`, `url`, `title`, `thumbnailUrl`, `author`, `description`, `status`, `inLibrary`, `latestUploadedChapter`
+**Response shape:**
+```json
+{
+  "data": {
+    "fetchSourceManga": {
+      "mangas": [
+        {
+          "id": 123,
+          "sourceId": "...",
+          "url": "...",
+          "title": "...",
+          "thumbnailUrl": "...",
+          "author": "...",
+          "artist": "...",
+          "genre": ["..."],
+          "description": "...",
+          "status": "...",
+          "inLibrary": false,
+          "latestUploadedChapter": {
+            "id": 456
+          }
+        }
+      ],
+      "hasNextPage": true
+    }
+  }
+}
+```
 
-### 3) Manga Detail
-**Query**: `manga(id)`
+> Important: `fetchSourceManga` returns `mangas: [MangaType!]!` as a direct array, not as a Relay-style `mangas.nodes` connection.
 
-**Manga fields (relevant):**
-- `id`, `sourceId`, `url`, `title`, `thumbnailUrl`, `description`, `author`, `artist`, `genre`, `status`, `inLibrary`, `latestUploadedChapter`
+### 3) Manga detail
+**Mutation**: `fetchManga(input: FetchMangaInput!)`
 
-### 4) Chapter List
-**Query**: `chapters(mangaId, page)`
+**Input shape:**
+- `id: Int!`
+- `clientMutationId: String`
 
-**Chapter node fields (relevant):**
-- `id`, `url`, `name`, `uploadDate`, `chapterNumber`, `pageCount`, `isRead`, `isBookmarked`, `lastPageRead`
+**Response shape:**
+```json
+{
+  "data": {
+    "fetchManga": {
+      "manga": {
+        "id": 123,
+        "sourceId": "...",
+        "url": "...",
+        "title": "...",
+        "thumbnailUrl": "...",
+        "description": "...",
+        "author": "...",
+        "artist": "...",
+        "genre": ["..."],
+        "status": "...",
+        "inLibrary": false,
+        "latestUploadedChapter": {
+          "id": 456
+        }
+      }
+    }
+  }
+}
+```
 
-### 5) Chapter Pages (URL list)
-**Mutation**: `fetchChapterPages(chapterId, format?)`
-- Returns `{ urls: ["https://...", ...] }` (not bytes)
-- **Use case**: Generate page URLs to feed into reader download logic.
+### 4) Chapter list
+**Mutation**: `fetchChapters(input: FetchChaptersInput!)`
 
----
+**Input shape:**
+- `mangaId: Int!`
+- `clientMutationId: String`
+
+**Response shape:**
+```json
+{
+  "data": {
+    "fetchChapters": {
+      "chapters": [
+        {
+          "id": 789,
+          "mangaId": 123,
+          "name": "...",
+          "chapterNumber": 1.0,
+          "uploadDate": "...",
+          "pageCount": 12,
+          "isRead": false,
+          "isBookmarked": false,
+          "lastPageRead": 0,
+          "url": "..."
+        }
+      ]
+    }
+  }
+}
+```
+
+### 5) Chapter pages
+**Mutation**: `fetchChapterPages(input: FetchChapterPagesInput!)`
+
+**Input shape:**
+- `chapterId: Int!`
+- `format: String`
+- `clientMutationId: String`
+
+**Response shape:**
+```json
+{
+  "data": {
+    "fetchChapterPages": {
+      "pages": [
+        "https://...",
+        "https://..."
+      ]
+    }
+  }
+}
+```
+
+> Important: the payload field is `pages: [String!]!`, not `urls`.
 
 ## REST v1 (Secondary)
+The plugin uses REST only for the live popular/latest browse endpoints and for actual chapter image bytes.
 
-### 1) Legacy source list endpoint
-- `GET /api/v1/source/list`
-- Response: array of `SourceDataClass` (fields similar to GraphQL nodes)
+### Browse / list fallback
+- `GET /api/v1/source/{sourceId}/popular/{page}`
+- `GET /api/v1/source/{sourceId}/latest/{page}`
 
-### 2) Legacy browse/search endpoints (non-GraphQL)
-- `GET /api/v1/source/{sourceId}/popular/{pageNum}`
-- `GET /api/v1/source/{sourceId}/latest/{pageNum}`
-- `GET /api/v1/source/{sourceId}/search?searchTerm=...&pageNum=...`
-- `POST /api/v1/source/{sourceId}/quick-search?pageNum=...`
+The response is parsed as a `PagedMangaListDataClass` containing a `mangaList` array and `hasNextPage` boolean.
 
-Response shape: `PagedMangaListDataClass` containing:
-- `mangaList` (array)
-- `hasNextPage` (bool)
+### Chapter image bytes
+The plugin builds image URLs with:
+- `/api/v1/manga/{mangaId}/chapter/{chapterIndex}/page/{pageIndex}?updateProgress=...&format=...&opds=...`
 
-### 3) Manga REST endpoints
-- `GET /api/v1/manga/{mangaId}`
-- `GET /api/v1/manga/{mangaId}/full`
+This URL returns the actual page image bytes for CBZ assembly.
 
-Response: `MangaDataClass` (fields match GraphQL `MangaType`)
-
-### 4) Chapter REST endpoints
-- `GET /api/v1/manga/{mangaId}/chapter` ... (list/details)
-- Actual image bytes served via:
-  - `/api/v1/manga/{mangaId}/chapter/{chapterIndex}/page/{index}?updateProgress=...&format=...&opds=...`
-
----
-
-## Known Limitations & Compatibility Notes
-- **Global cross-source search depends on server capability**: the plugin calls a fan-out endpoint (`/api/v1/sources/all/search`) and expects grouped source results.
-- If the server/instance does not expose this endpoint, the plugin returns a normalized failure/unsupported error to UI.
-- **Chapter pages are hybrid**: GraphQL provides URLs; REST serves the actual image bytes.
-- Some older Suwayomi deployments may lack `fetchChapterPages`; plugin should be prepared to fall back or surface an error.
-- Field names across GraphQL and REST are close but not identical; adapter normalization is required.
-
----
-
-## Plugin Mapping Strategy
-- **GraphQL-first** for sources, browsing, manga metadata, and chapter listings.
-- **REST-only** for obtaining actual image bytes (`/page/{index}` URL).
-- **Fallback**: if GraphQL query is unavailable or fails, plugin may optionally fall back to REST lists (not implemented yet).
-
----
-
-## Implementation Notes (Plugin)
-
-The plugin's `suwayomi/api.lua` adapter normalizes server responses to stable internal models.
-
-### Field normalization
-- Source fields (`id`, `sourceId`, `key`) are normalized to `id`.
-- Manga fields (`id`, `mangaId`, `uuid`) are normalized to `id`.
-- Chapter fields (`id`, `chapterId`) are normalized to `id`.
-- Page fields (`index`, `order`) are normalized to `index`; (`url`, `image`) normalized to `url`.
-
-### Global search group handling
-- The plugin accepts several group response shapes and collapses them into a unified `groups` table.
-- Each group includes:
-  - `source` metadata
-  - `mangas` list
-  - `hasNext` boolean
-  - optional `error` object for per-source failures
-
-### Chapter page URL construction
-- The plugin prefers GraphQL `fetchChapterPages` for URL lists.
-- For actual image bytes, it builds REST URLs like:
-  `/api/v1/manga/{mangaId}/chapter/{chapterIndex}/page/{pageIndex}?updateProgress=...&format=...&opds=...`
+## Implementation notes
+- `fetchSourceManga` is used for `SEARCH` queries.
+- `POPULAR` and `LATEST` browsing are handled through REST fallback endpoints.
+- `fetchChapters` and `fetchManga` both require an `input:` wrapper.
+- `fetchSourceManga` returns a direct `mangas` array, not a Relay-style connection.
+- `fetchChapterPages` returns page URL strings in `pages`.

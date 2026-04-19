@@ -23,7 +23,7 @@ The development environment consists of:
 
 - Linux desktop with `bash`
 - Suwayomi server running on the development host at `http://localhost:4567`
-- Xvfb, x11vnc, and a VNC client (such as ` Remmina` or `vinagre`)
+- Xvfb, x11vnc, and a VNC client (such as `Remmina` or `vinagre`)
 
 ### Setup
 
@@ -139,9 +139,9 @@ On first launch, a server URL prompt appears automatically. Enter the full base 
 http://192.168.1.138:4567
 ```
 
-- No trailing slash.
+- Trailing slashes are stripped automatically.
 - Must begin with `http://` or `https://`.
-- HTTP-only setups work without additional configuration.
+- HTTP and HTTPS (strict or unsafe TLS) are both supported.
 
 To change the server URL later, use **Settings → Edit server URL**.
 
@@ -152,7 +152,7 @@ To change the server URL later, use **Settings → Edit server URL**.
 | KOReader | v2026.03 |
 | Device | Kindle PaperWhite 6 |
 | Suwayomi server | v2.1.x (v2.1.1867 tested) |
-| Protocol | HTTP only |
+| Protocol | HTTP and HTTPS (strict or unsafe TLS) |
 | Authentication | Not required |
 
 ## Updating

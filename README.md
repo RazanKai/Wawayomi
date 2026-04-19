@@ -6,7 +6,7 @@ This plugin is designed for **KOReader environments** (e.g., Kobo, Android, Linu
 
 - Browsing sources and manga via the Suwayomi API
 - Viewing manga details and chapter lists
-- Downloading chapter pages to a temporary folder and opening them in KOReader
+- Downloading chapter pages into a CBZ archive and opening them in KOReader
 - Configuring the Suwayomi server URL and TLS verification
 
 > Note: This plugin does **not** include a Suwayomi server implementation. You must run a compatible Suwayomi backend separately.
@@ -24,6 +24,8 @@ This plugin is designed for **KOReader environments** (e.g., Kobo, Android, Linu
 
 On first run, the plugin prompts you to enter your Suwayomi server base URL (e.g., `https://suwayomi.local`).
 
+- The URL must begin with `http://` or `https://` and include a hostname.
+- Trailing slashes are stripped automatically.
 - If you are using a self-signed certificate, you can toggle TLS verification later under **Settings → Toggle TLS verification**.
 - If you need to change the server URL later, go to **Settings → Edit server URL**.
 
@@ -31,10 +33,10 @@ On first run, the plugin prompts you to enter your Suwayomi server base URL (e.g
 1. From the main menu, choose **Browse sources**.
 2. Select a source (e.g., a manga source provided by your Suwayomi server).
 3. Browse **Popular**, **Latest**, or **Search** to find a manga.
-4. Select a manga, then choose **View chapters**.
+4. Select a manga, then choose **Read chapters**.
 5. Select a chapter to download and open it.
 
-On success, the plugin downloads the chapter pages to a temporary folder (inside the plugin directory under `tmp/`) and opens that folder in KOReader.
+On success, the plugin downloads the chapter pages, builds a `.cbz` archive in the plugin cache directory, and opens it in KOReader.
 
 ---
 
@@ -44,8 +46,10 @@ On success, the plugin downloads the chapter pages to a temporary folder (inside
 - **Manga listing**: View popular/latest manga and search within a source.
 - **Manga detail**: See metadata (title, author, description, status, cover, etc.).
 - **Chapter browsing**: List chapters and download pages for a selected chapter.
-- **Chapter open flow**: Downloads chapter pages to a temporary directory and launches KOReader on that directory.
+- **Chapter open flow**: Downloads chapter pages into a CBZ archive and opens it in KOReader.
 - **Settings**: Update server URL, toggle TLS verification, and run a basic health check.
+
+> This plugin does not use an `xdg-open` fallback path for chapter opening.
 
 ---
 
@@ -56,6 +60,7 @@ The server URL is stored in KOReader settings and is required for all API calls.
 
 - Enter it during first-run, or use **Settings → Edit server URL**.
 - The URL must begin with `http://` or `https://` and include a hostname.
+- Trailing slashes are stripped automatically.
 
 ### TLS verification
 By default, TLS certificate validation is enabled.
@@ -69,9 +74,9 @@ By default, TLS certificate validation is enabled.
 
 - **Server dependency**: The plugin only works with a running Suwayomi backend that implements the expected API contracts.
 - **Global search support**: Global cross-source search depends on server support. If the server does not support it, the plugin will show a “not supported” message.
-- **Temporary storage**: Downloaded chapter pages are stored under `tmp/` inside the plugin folder. The plugin attempts to clean up the previous chapter folder when opening a new chapter.
+- **Temporary storage**: Downloaded chapter pages are stored in a CBZ archive under the plugin cache directory.
 - **No built-in library/favorites persistence**: There is no local library or bookmark syncing beyond what the server provides.
-- **KOReader API variance**: The plugin tries multiple KOReader open APIs; if your KOReader build does not expose any of them, chapter opening may fall back to launching `xdg-open`, which may not work on all devices.
+- **KOReader API variance**: The plugin uses KOReader reader open APIs; failures must be resolved through KOReader compatibility rather than an `xdg-open` fallback.
 
 ---
 
@@ -91,4 +96,4 @@ By default, TLS certificate validation is enabled.
 - User guide: `docs/user_guide.md`
 - Milestone change notes: `docs/milestone_notes.md`
 - Plugin entry point: `plugin.lua`
-- Chapter pipeline (download + open logic): `suwayomi/chapter_pipeline.lua`
+- Reading session and chapter flow: `suwayomi/reading_session.lua`
