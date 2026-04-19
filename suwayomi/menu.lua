@@ -45,12 +45,12 @@ function SuwayomiMenu:init()
                 if not config.is_configured() then
                     first_run.ensure_configured(function(ok)
                         if ok then
-                            catalog.show_source_catalog()
+                            catalog.show_catalog_menu_fallback()
                         end
                     end)
                     return
                 end
-                catalog.show_source_catalog()
+                catalog.show_catalog_menu_fallback()
             end,
         },
         {

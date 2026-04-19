@@ -510,7 +510,7 @@ local function show_global_search(initial_query)
 end
 
 local M = {}
-M.show_source_catalog = function()
+M.show_catalog_menu_fallback = function()
     reading_session.on_plugin_open()
     return show_catalog_menu_fallback()
 end
