@@ -118,41 +118,9 @@ local function normalize_chapter(raw)
     }
 end
 
-local function normalize_page(raw)
-    return {
-        index = safe_field(raw, "index") or safe_field(raw, "order") or nil,
-        url = safe_field(raw, "url") or safe_field(raw, "image") or "",
-    }
-end
-
 local function extract_manga_nodes(parsed)
     if type(parsed) ~= "table" then
         return {}, false
-    end
-
-    if parsed.data and type(parsed.data) == "table" then
-        local nodes, has_next = extract_manga_nodes(parsed.data)
-        if #nodes > 0 then
-            return nodes, has_next
-        end
-    end
-
-    if parsed.fetchSourceManga then
-        local fsm = parsed.fetchSourceManga
-        if fsm.mangas and fsm.mangas.nodes then
-            return fsm.mangas.nodes, fsm.hasNextPage or (fsm.mangas and (fsm.mangas.hasNextPage or fsm.mangas.hasNext)) or false
-        end
-        if fsm.nodes then
-            return fsm.nodes, fsm.hasNextPage or false
-        end
-    end
-
-    if parsed.mangas and parsed.mangas.nodes then
-        return parsed.mangas.nodes, parsed.mangas.hasNextPage or parsed.mangas.hasNext or false
-    end
-
-    if parsed.mangas and type(parsed.mangas) == "table" and type(parsed.mangas[1]) == "table" then
-        return parsed.mangas, parsed.hasNextPage or parsed.hasNext or false
     end
 
     if parsed.mangaList and type(parsed.mangaList) == "table" then
@@ -160,42 +128,6 @@ local function extract_manga_nodes(parsed)
         if type(ml[1]) == "table" then
             return ml, parsed.hasNextPage or parsed.hasNext or false
         end
-        if ml.nodes and type(ml.nodes) == "table" then
-            return ml.nodes, ml.hasNextPage or ml.hasNext or false
-        end
-        if ml.mangas and type(ml.mangas) == "table" and type(ml.mangas[1]) == "table" then
-            return ml.mangas, ml.hasNextPage or ml.hasNext or false
-        end
-    end
-
-    if parsed.page and type(parsed.page) == "table" then
-        local pg = parsed.page
-        if pg.nodes and type(pg.nodes) == "table" then
-            return pg.nodes, pg.hasNextPage or pg.hasNext or false
-        end
-        if pg.results and type(pg.results) == "table" then
-            return pg.results, pg.hasNextPage or pg.hasNext or false
-        end
-    end
-
-    if parsed.nodes then
-        return parsed.nodes, parsed.hasNextPage or parsed.hasNext or false
-    end
-
-    if parsed.results and type(parsed.results) == "table" then
-        return parsed.results, parsed.hasNextPage or parsed.hasNext or false
-    end
-
-    if parsed.entries and type(parsed.entries) == "table" then
-        return parsed.entries, parsed.hasNextPage or parsed.hasNext or false
-    end
-
-    if parsed.items and type(parsed.items) == "table" then
-        return parsed.items, parsed.hasNextPage or parsed.hasNext or false
-    end
-
-    if type(parsed[1]) == "table" then
-        return parsed, parsed.hasNextPage or parsed.hasNext or false
     end
 
     return {}, false
@@ -280,47 +212,6 @@ mutation fetchSourceManga($input: FetchSourceMangaInput!) {
 }
 ]]
 
-local GRAPHQL_MANGA_DETAIL = [[
-query manga($id: Int!) {
-  manga(id: $id) {
-    id
-    sourceId
-    url
-    title
-    thumbnailUrl
-    description
-    author
-    artist
-    genre
-    status
-    inLibrary
-    latestUploadedChapter {
-      id
-    }
-  }
-}
-]]
-
-local GRAPHQL_CHAPTERS = [[
-query chapters($mangaId: Int!, $limit: Int!) {
-  chapters(condition: { mangaId: $mangaId }, first: $limit) {
-    nodes {
-      id
-      url
-      name
-      chapterNumber
-      uploadDate
-      pageCount
-      isRead
-      isBookmarked
-      lastPageRead
-    }
-    pageInfo {
-      hasNextPage
-    }
-  }
-}
-]]
 
 -- Confirmed on-device mutation argument styles:
 -- fetchSourceManga: top-level args (no input: wrapper)
@@ -469,20 +360,6 @@ function M.fetch_source_manga(source_id, kind, page, query, filters)
     local nodes, hasNext = extract_manga_nodes(parsed)
     local list = normalize_items(nodes, normalize_manga)
     return list, hasNext
-end
-
-function M.get_manga_detail(manga_id)
-    local id_num = tonumber(manga_id) or manga_id
-    local ok, data, status, err = net.graphql(GRAPHQL_MANGA_DETAIL, { id = id_num })
-    if not ok then
-        return nil, err
-    end
-
-    local raw = data and data.manga
-    if not raw then
-        return nil, { message = "Manga detail missing", type = "not_found" }
-    end
-    return normalize_manga(raw), nil
 end
 
 function M.get_chapter_list(manga_id, page)
