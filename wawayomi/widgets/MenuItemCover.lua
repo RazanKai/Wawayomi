@@ -8,7 +8,7 @@ local Size = require("ui/size")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local logger = require("logger")
-local MenuItemRaw = require("suwayomi.widgets.MenuItem")
+local MenuItemRaw = require("wawayomi.widgets.MenuItem")
 local Device = require("device")
 local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
@@ -458,7 +458,7 @@ function MenuItemCover:genCover(wleft_width, wleft_height)
       self.menu._has_cover_images = true
       self._has_cover_image = true
     else
-      logger.warn("[suwayomi] MenuItemCover render failed:", cover_file)
+      logger.warn("[wawayomi] MenuItemCover render failed:", cover_file)
       wimage:free()
     end
   end

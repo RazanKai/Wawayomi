@@ -1,10 +1,10 @@
--- Suwayomi plugin configuration storage helper.
+-- Wawayomi plugin configuration storage helper.
 -- Uses KOReader settings storage APIs when available and falls back to LuaSettings persistence when needed.
 
 local M = {}
 
 -- Default keys for storing plugin settings
-local STORAGE_KEY_PREFIX = "suwayomi_"
+local STORAGE_KEY_PREFIX = "wawayomi_"
 local SERVER_URL_KEY = STORAGE_KEY_PREFIX .. "server_url"
 local UNSAFE_TLS_KEY = STORAGE_KEY_PREFIX .. "unsafe_tls"
 local READER_HIJACK_FILEMANAGER_KEY = STORAGE_KEY_PREFIX .. "reader_hijack_filemanager"
@@ -23,9 +23,9 @@ end
 
 local function warn_no_persistence()
     -- Attempt to show a user-visible error if possible.
-    local ok_ui, ui = pcall(require, "suwayomi.ui")
+    local ok_ui, ui = pcall(require, "wawayomi.ui")
     if ok_ui and ui and type(ui.alert) == "function" then
-        ui.alert("Suwayomi settings cannot be saved on this device. Persistence backend unavailable.")
+        ui.alert("Wawayomi settings cannot be saved on this device. Persistence backend unavailable.")
     end
     return false
 end
@@ -138,7 +138,7 @@ local function init_backend()
                 os.execute("mkdir -p '" .. settings_dir .. "'")
             end
 
-            local settings_file = settings_dir .. "/suwayomi_settings.lua"
+            local settings_file = settings_dir .. "/wawayomi_settings.lua"
             local ok_open, s2 = false, nil
             if type(LuaSettings.open) == "function" then
                 -- LuaSettings.open is typically a static function receiving only the file path.

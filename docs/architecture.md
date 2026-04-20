@@ -1,23 +1,23 @@
-# Suwayomi Plugin Architecture (KOReader)
+# Wawayomi Plugin Architecture (KOReader)
 
-This document captures the current architecture and module responsibilities for the Suwayomi KOReader plugin as of Stage 2.
+This document captures the current architecture and module responsibilities for the Wawayomi KOReader plugin as of Stage 2.
 
 ## High-level Structure
 
-- **Entry point**: `plugin.lua` exposes a single `Suwayomi` action to KOReader.
+- **Entry point**: `plugin.lua` exposes a single `Wawayomi` action to KOReader.
 - **UI flow**: Menu-driven CLI dialogs (via `koreader.dialogs`) with fallbacks to plain stdin/stdout.
 - **Core domains**:
-  - **Configuration** (`suwayomi/config.lua`) — server URL + TLS mode
-  - **Network/HTTP** (`suwayomi/net.lua`) — request orchestration, TLS policy, query parameter handling
-  - **API adapter** (`suwayomi/api.lua`) — GraphQL-first contracts with normalization and fallback for global search; three `normalize_manga` field corrections handle varying server field names
+  - **Configuration** (`wawayomi/config.lua`) — server URL + TLS mode
+  - **Network/HTTP** (`wawayomi/net.lua`) — request orchestration, TLS policy, query parameter handling
+  - **API adapter** (`wawayomi/api.lua`) — GraphQL-first contracts with normalization and fallback for global search; three `normalize_manga` field corrections handle varying server field names
   - **Cover subsystem** — custom Menu subclass, `cover_cache` for disk-backed cover storage, `MangaInfoWidget` for manga detail display; no CoverBrowser dependency
   - **Chapter subsystem** — four-layer reading session architecture (`ReadingSession`, `ChapterResolver`, `ChapterStore`, `ReaderBridge`) providing deterministic prefetch, CBZ assembly, cache retention, and reader lifecycle hooks
   - **Manga detail subsystem** (`MangaInfoWidget`) — full-screen manga info with cover, metadata, and description
 
-## Module Map (suwayomi/ tree)
+## Module Map (wawayomi/ tree)
 
 ```
-suwayomi/
+wawayomi/
 ├── api.lua              # GraphQL/REST adapter, response normalization
 ├── catalog.lua          # Source/manga/chapter browsing UI
 ├── cbz_document.lua     # CBZ document provider registration
@@ -47,19 +47,19 @@ suwayomi/
 
 ```mermaid
 graph TD
-    A[BaseMenu<br/>ui/widget/menu] --> B[Menu<br/>suwayomi/widgets/Menu]
+    A[BaseMenu<br/>ui/widget/menu] --> B[Menu<br/>wawayomi/widgets/Menu]
 ```
 
-`suwayomi/widgets/Menu.lua` extends `ui/widget/menu` (BaseMenu) with:
+`wawayomi/widgets/Menu.lua` extends `ui/widget/menu` (BaseMenu) with:
 - `onNetworkConnected` / `onNetworkDisconnected` — updates offline subtitle
 - `updateOfflineSubtitle` — shows `[Offline mode]` banner when disconnected
 - Context menu support via `with_context_menu` flag
 
 ### Cover Cache
 
-`suwayomi/cover_cache.lua` provides disk-backed cover image storage:
+`wawayomi/cover_cache.lua` provides disk-backed cover image storage:
 
-- Cache location: `~/.config/koreader/plugins/suwayomi.koplugin/cache/covers/`
+- Cache location: `~/.config/koreader/plugins/wawayomi.koplugin/cache/covers/`
 - Key: `<sourceId>_<mangaId>`
 - Supports `.jpg`, `.png`, `.webp` — extension is detected from PNG and RIFF/WEBP headers; JPG is a silent fallback when the filename does not carry an explicit extension.
 - Download: `socket.http` + `ltn12` (KOReader) with shell fallback (`curl`/`wget`)
@@ -67,7 +67,7 @@ graph TD
 
 ### Manga Detail Widget
 
-`suwayomi/widgets/MangaInfoWidget.lua` — full-screen modal showing manga metadata:
+`wawayomi/widgets/MangaInfoWidget.lua` — full-screen modal showing manga metadata:
 
 - Cover image with aspect-ratio scaling and gray border
 - Metadata grid: Title, Author, Artist, Genre, Status
@@ -113,7 +113,7 @@ sequenceDiagram
     RS->>RB: open_or_switch(next_cbz)
 ```
 
-### Layer 1 — ReadingSession (`suwayomi/reading_session.lua`)
+### Layer 1 — ReadingSession (`wawayomi/reading_session.lua`)
 
 Orchestrates the chapter-open and chapter-transition lifecycle:
 
@@ -125,7 +125,7 @@ Orchestrates the chapter-open and chapter-transition lifecycle:
 
 Retains cache for current + next chapter only; evicts everything else via `retain_global({})`.
 
-### Layer 2 — ChapterResolver (`suwayomi/chapter_resolver.lua`)
+### Layer 2 — ChapterResolver (`wawayomi/chapter_resolver.lua`)
 
 Deterministic next-chapter selection:
 
@@ -133,37 +133,37 @@ Deterministic next-chapter selection:
 - Falls back to **source-order neighbor** when numbering is absent or ambiguous
 - Returns `(next_chapter, nil)` on success, `(nil, nil)` when at end of chapter list
 
-### Layer 3 — ChapterStore (`suwayomi/chapter_store.lua`)
+### Layer 3 — ChapterStore (`wawayomi/chapter_store.lua`)
 
 CBZ assembly, cache management, prefetch scheduling, and retention:
 
 - **CBZ assembly**: uses `ffi/archiver` (`Archiver.Writer`) to build `.cbz` archives from downloaded page bytes; page extension inferred from URL filename
-- **Cache path**: `~/.config/koreader/plugins/suwayomi.koplugin/cache/chapters/<sourceId>_<mangaId>_<chapterId>.cbz`
+- **Cache path**: `~/.config/koreader/plugins/wawayomi.koplugin/cache/chapters/<sourceId>_<mangaId>_<chapterId>.cbz`
 - **Prefetch**: `prefetch_chapter(source, manga, chapter, opts)` — queues work via `UIManager:scheduleIn` when async; runs sync when `opts.sync = true`; dedupes concurrent prefetches via `prefetch_registry` state table
 - **Retention**:
   - `retain_window(source, manga, keep_chapter_ids)` — evicts per-manga chapter CBZ files not in keep list
   - `retain_global(keep_file_paths)` — global purge; keeps only explicitly listed file paths; used by `on_plugin_open()` to clear all on restart
 
-### Layer 4 — ReaderBridge (`suwayomi/reader_bridge.lua`)
+### Layer 4 — ReaderBridge (`wawayomi/reader_bridge.lua`)
 
 Abstractions over KOReader reader lifecycle and event hooks:
 
 - **`open_or_switch(path)`** — opens a CBZ in KOReader; uses `switchDocument` if reader already open, otherwise `showReader`; ensures hooks after either path
 - **`close_reader_ui(done_callback)`** — closes reader via `ReaderUI.instance:onClose()`, reinitializes FileManager
 - **`ensure_hooks()`** — installs `WidgetContainer` listener into `ReaderUI.instance` to emit: `end_of_book` (on EndOfBook event), `reader_closed` (on CloseWidget), `reader_opened`; retries via `UIManager:nextTick` if `ReaderUI.instance` not yet available
-- **`_wire_return_actions(ui)`** — injects "Go back to Suwayomi..." menu item into the reader's FileManager menu; optionally hijacks FileManager callback to intercept back navigation when `config.is_reader_filemanager_hijack_enabled()` returns true
+- **`_wire_return_actions(ui)`** — injects "Go back to Wawayomi..." menu item into the reader's FileManager menu; optionally hijacks FileManager callback to intercept back navigation when `config.is_reader_filemanager_hijack_enabled()` returns true
 
-### CBZ Document Support (`suwayomi/cbz_document.lua`)
+### CBZ Document Support (`wawayomi/cbz_document.lua`)
 
 Registers `CbzDocument` (extends `PdfDocument`) as a document provider for `.cbz` files with MIME types `application/vnd.comicbook+zip` and `application/x-cbz`. Priority 110 ensures it is tried before generic zip handlers.
 
 ## Manga Detail Subsystem
 
-`suwayomi/widgets/MangaInfoWidget.lua` (detailed above) is invoked from the catalog UI when a user selects a manga from a source. It receives the normalized manga object and source reference, fetches the cover from `cover_cache`, and displays metadata from the normalized manga model.
+`wawayomi/widgets/MangaInfoWidget.lua` (detailed above) is invoked from the catalog UI when a user selects a manga from a source. It receives the normalized manga object and source reference, fetches the cover from `cover_cache`, and displays metadata from the normalized manga model.
 
 ## API Layer — normalize_manga Corrections
 
-`suwayomi/api.lua` applies three field-name corrections in `normalize_manga` to handle varying Suwayomi server response shapes:
+`wawayomi/api.lua` applies three field-name corrections in `normalize_manga` to handle varying Suwayomi server response shapes:
 
 1. **id**: prefers `raw.id`, falls back to `raw.mangaId`, then `raw.uuid`
 2. **source_id**: prefers `raw.sourceId`, falls back to `raw.source`
@@ -175,7 +175,7 @@ Plugin changes are validated using the **virdevenv** development environment:
 
 - KOReader AppImage (v2026.03) runs under Xvfb on display `:87`
 - x11vnc exposes port `5987` (password: `virdevenv`) for VNC connections
-- Plugin symlinked into `~/.config/koreader/plugins/suwayomi.koplugin/`
+- Plugin symlinked into `~/.config/koreader/plugins/wawayomi.koplugin/`
 - Crash output written to `~/.config/koreader/crash.log`
 - Lua changes require full KOReader restart (`virdevenv-stop.sh && virdevenv-start.sh`)
 

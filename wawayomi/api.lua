@@ -1,9 +1,9 @@
 -- Suwayomi API adapter
 -- Normalizes Suwayomi server responses into stable plugin-safe models.
 
-local net = require("suwayomi.net")
-local json_codec = require("suwayomi.json_codec")
-local ok_cfg, config = pcall(require, "suwayomi.config")
+local net = require("wawayomi.net")
+local json_codec = require("wawayomi.json_codec")
+local ok_cfg, config = pcall(require, "wawayomi.config")
 
 local M = {}
 

@@ -7,7 +7,7 @@ local log_dir = nil
 if ok_datastorage and DataStorage and type(DataStorage.getSettingsDir) == "function" then
     local settings_dir = DataStorage:getSettingsDir()
     if type(settings_dir) == "string" and settings_dir ~= "" then
-        log_dir = settings_dir .. "/plugins/suwayomi.koplugin/log/"
+        log_dir = settings_dir .. "/plugins/wawayomi.koplugin/log/"
     end
 end
 
@@ -35,7 +35,7 @@ local function get_log_path()
     if not log_dir then
         return nil
     end
-    return log_dir .. "suwayomi.log"
+    return log_dir .. "wawayomi.log"
 end
 
 local function format_message(...)

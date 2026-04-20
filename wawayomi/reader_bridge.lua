@@ -3,9 +3,9 @@
 local ok_readerui, ReaderUI = pcall(require, "apps/reader/readerui")
 local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
 local ok_widgetcontainer, WidgetContainer = pcall(require, "ui/widget/container/widgetcontainer")
-local ok_log, log = pcall(require, "suwayomi.log")
+local ok_log, log = pcall(require, "wawayomi.log")
 local ok_filemanager, FileManager = pcall(require, "apps/filemanager/filemanager")
-local ok_config, config = pcall(require, "suwayomi.config")
+local ok_config, config = pcall(require, "wawayomi.config")
 
 local M = {}
 
@@ -36,7 +36,7 @@ function ReaderBridge:emit(event_name, payload)
 end
 
 function ReaderBridge:_install_on_instance(ui)
-    if not ui or ui.__suwayomi_reader_bridge_hook then
+    if not ui or ui.__wawayomi_reader_bridge_hook then
         return
     end
 
@@ -55,7 +55,7 @@ function ReaderBridge:_install_on_instance(ui)
     end
 
     table.insert(ui, 2, event_listener)
-    ui.__suwayomi_reader_bridge_hook = true
+    ui.__wawayomi_reader_bridge_hook = true
 
     self:_wire_return_actions(ui)
 
@@ -69,18 +69,18 @@ function ReaderBridge:_wire_return_actions(ui)
         return
     end
 
-    if not ui.menu.__suwayomi_go_back_registered and type(ui.menu.registerToMainMenu) == "function" then
+    if not ui.menu.__wawayomi_go_back_registered and type(ui.menu.registerToMainMenu) == "function" then
         local provider = {
             addToMainMenu = function(_, menu_items)
-                menu_items.go_back_to_suwayomi = {
-                    text = "Go back to Suwayomi...",
+                menu_items.go_back_to_wawayomi = {
+                    text = "Go back to Wawayomi...",
                     sorting_hint = "main",
                     callback = function()
                         local handled = self:emit("go_back_requested", {})
                         if handled ~= true then
                             local item = ui.menu.menu_items and ui.menu.menu_items.filemanager
-                            if item and type(item.__suwayomi_original_callback) == "function" then
-                                item.__suwayomi_original_callback()
+                            if item and type(item.__wawayomi_original_callback) == "function" then
+                                item.__wawayomi_original_callback()
                             end
                         end
                     end,
@@ -88,12 +88,12 @@ function ReaderBridge:_wire_return_actions(ui)
             end,
         }
         ui.menu:registerToMainMenu(provider)
-        ui.menu.__suwayomi_go_back_registered = true
+        ui.menu.__wawayomi_go_back_registered = true
     end
 
     local item = ui.menu.menu_items and ui.menu.menu_items.filemanager
-    if item and type(item.callback) == "function" and not item.__suwayomi_overridden then
-        item.__suwayomi_original_callback = item.callback
+    if item and type(item.callback) == "function" and not item.__wawayomi_overridden then
+        item.__wawayomi_original_callback = item.callback
         item.callback = function()
             local hijack_enabled = true
             if ok_config and config and type(config.is_reader_filemanager_hijack_enabled) == "function" then
@@ -101,18 +101,18 @@ function ReaderBridge:_wire_return_actions(ui)
             end
 
             if not hijack_enabled then
-                if type(item.__suwayomi_original_callback) == "function" then
-                    item.__suwayomi_original_callback()
+                if type(item.__wawayomi_original_callback) == "function" then
+                    item.__wawayomi_original_callback()
                 end
                 return
             end
 
             local handled = self:emit("go_back_requested", {})
-            if handled ~= true and type(item.__suwayomi_original_callback) == "function" then
-                item.__suwayomi_original_callback()
+            if handled ~= true and type(item.__wawayomi_original_callback) == "function" then
+                item.__wawayomi_original_callback()
             end
         end
-        item.__suwayomi_overridden = true
+        item.__wawayomi_overridden = true
     end
 end
 

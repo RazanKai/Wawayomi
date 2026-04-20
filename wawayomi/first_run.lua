@@ -1,8 +1,8 @@
 -- First-run flow for Suwayomi KOReader plugin.
 -- Prompts the user to enter the Suwayomi base URL and stores it.
 
-local config = require("suwayomi.config")
-local ui = require("suwayomi.ui")
+local config = require("wawayomi.config")
+local ui = require("wawayomi.ui")
 
 -- Minimal URL validation for first-run.
 local function validate_url(url)

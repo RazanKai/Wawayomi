@@ -1,11 +1,11 @@
 -- Suwayomi Source Catalog UI for KOReader
 -- Provides a lightweight source browsing experience with a global search entry.
 
-local api = require("suwayomi.api")
-local results_menu = require("suwayomi.results_menu")
-local MangaInfoWidget = require("suwayomi.widgets.MangaInfoWidget")
-local reading_session = require("suwayomi.reading_session")
-local ui = require("suwayomi.ui")
+local api = require("wawayomi.api")
+local results_menu = require("wawayomi.results_menu")
+local MangaInfoWidget = require("wawayomi.widgets.MangaInfoWidget")
+local reading_session = require("wawayomi.reading_session")
+local ui = require("wawayomi.ui")
 local logger = require("logger")
 local ok_menu, BaseMenu = pcall(require, "ui/widget/menu")
 local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
@@ -85,7 +85,7 @@ local function show_catalog_menu_fallback()
         if enriched then
             manga = enriched
         elseif detail_err then
-            logger.warn("[suwayomi] open_manga_menu failed to enrich:", tostring(detail_err.message or detail_err))
+            logger.warn("[wawayomi] open_manga_menu failed to enrich:", tostring(detail_err.message or detail_err))
         end
 
         local ctx = {

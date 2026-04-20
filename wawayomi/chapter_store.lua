@@ -1,8 +1,8 @@
 -- Chapter store: CBZ assembly, prefetch state, and cache retention.
 
-local ok_api, api = pcall(require, "suwayomi.api")
-local ok_net, net = pcall(require, "suwayomi.net")
-local ok_log, log = pcall(require, "suwayomi.log")
+local ok_api, api = pcall(require, "wawayomi.api")
+local ok_net, net = pcall(require, "wawayomi.net")
+local ok_log, log = pcall(require, "wawayomi.log")
 local ok_archiver, Archiver = pcall(require, "ffi/archiver")
 local ok_datastorage, DataStorage = pcall(require, "datastorage")
 local ok_lfs, lfs = pcall(require, "lfs")
@@ -14,7 +14,7 @@ local prefetch_registry = {}
 local chapter_cache_dir = nil
 
 if ok_datastorage and DataStorage and type(DataStorage.getSettingsDir) == "function" then
-    chapter_cache_dir = DataStorage:getSettingsDir() .. "/plugins/suwayomi.koplugin/cache/chapters/"
+    chapter_cache_dir = DataStorage:getSettingsDir() .. "/plugins/wawayomi.koplugin/cache/chapters/"
 end
 
 local function err(message, type_name)

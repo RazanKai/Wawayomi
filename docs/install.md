@@ -1,4 +1,4 @@
-# Suwayomi KOReader Plugin — Installation
+# Wawayomi KOReader Plugin — Installation
 
 This document supplements the README quickstart with full installation and update details.
 
@@ -16,7 +16,7 @@ This section covers the virdevenv workflow for developing the plugin on a Linux 
 The development environment consists of:
 - **KOReader AppImage** (v2026.03) running under Xvfb (virtual framebuffer)
 - **x11vnc** providing VNC access on port `5987`
-- **Symbolic link** from the repository to `~/.config/koreader/plugins/suwayomi.koplugin/`
+- **Symbolic link** from the repository to `~/.config/koreader/plugins/wawayomi.koplugin/`
 - Suwayomi server running at `http://localhost:4567` on the development host
 
 ### Prerequisites
@@ -55,7 +55,7 @@ Symlink the plugin repository into KOReader's plugins directory so changes are p
 
 ```
 mkdir -p ~/.config/koreader/plugins
-ln -sfn /path/to/suwayomi.koplugin ~/.config/koreader/plugins/suwayomi.koplugin
+ln -sfn /path/to/wawayomi.koplugin ~/.config/koreader/plugins/wawayomi.koplugin
 ```
 
 ### Running the development environment
@@ -65,7 +65,7 @@ ln -sfn /path/to/suwayomi.koplugin ~/.config/koreader/plugins/suwayomi.koplugin
 From the repository directory, run:
 
 ```
-cd /path/to/suwayomi.koplugin
+cd /path/to/wawayomi.koplugin
 ./scripts/virdevenv-start.sh
 ```
 
@@ -121,10 +121,10 @@ Lua changes require a full KOReader restart to take effect — simply reloading 
 
 ### Installation
 
-Copy the `suwayomi.koplugin/` folder into KOReader's plugins directory. On Kindle PaperWhite 6 the typical path is:
+Copy the `wawayomi.koplugin/` folder into KOReader's plugins directory. On Kindle PaperWhite 6 the typical path is:
 
 ```
-<koreader_root>/plugins/suwayomi.koplugin/
+<koreader_root>/plugins/wawayomi.koplugin/
 ```
 
 For the step-by-step quickstart, see `README.md §1 Quickstart`.
@@ -167,7 +167,7 @@ Pull the latest changes into your repository working tree, then restart the vird
 
 ### Kindle device
 
-1. Copy the new `suwayomi.koplugin/` folder over the existing one on the device, replacing all files.
+1. Copy the new `wawayomi.koplugin/` folder over the existing one on the device, replacing all files.
 2. Restart KOReader.
 
 Settings (server URL, TLS preference) persist across updates.

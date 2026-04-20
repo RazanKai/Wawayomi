@@ -3,7 +3,7 @@ local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local Size = require("ui/size")
 local TextWidget = require("ui/widget/textwidget")
-local MenuItemRaw = require("suwayomi.widgets.MenuItem")
+local MenuItemRaw = require("wawayomi.widgets.MenuItem")
 local Device = require("device")
 local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
@@ -12,7 +12,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 
-local MenuItemCover = require("suwayomi.widgets.MenuItemCover")
+  local MenuItemCover = require("wawayomi.widgets.MenuItemCover")
 
 local Screen = Device.screen
 
@@ -73,7 +73,7 @@ function MenuItemGrid:init()
     }
   end
 
-  local is_nav = self.entry and self.entry.suwayomi_nav ~= nil
+  local is_nav = self.entry and self.entry.wawayomi_nav ~= nil
 
   local main_content
   if is_nav then

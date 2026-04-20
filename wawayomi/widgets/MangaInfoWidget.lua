@@ -24,7 +24,7 @@ local ok_gettext = pcall(function() _ = require("gettext") end)
 if not ok_gettext then
     _ = function(s) return s end
 end
-local cover_cache = require("suwayomi.cover_cache")
+local cover_cache = require("wawayomi.cover_cache")
 
 local Screen = Device.screen
 
@@ -181,9 +181,9 @@ function MangaInfoWidget:_buildCover(cover_path, max_w, max_h)
                     },
                 }
             end
-            logger.warn("[suwayomi] MangaInfoWidget cover render failed:", tostring(cover_path))
+            logger.warn("[wawayomi] MangaInfoWidget cover render failed:", tostring(cover_path))
         else
-            logger.warn("[suwayomi] MangaInfoWidget cover load failed:", tostring(cover_path))
+            logger.warn("[wawayomi] MangaInfoWidget cover load failed:", tostring(cover_path))
             probe:free()
         end
     end

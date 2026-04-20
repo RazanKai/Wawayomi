@@ -1,16 +1,16 @@
-# Suwayomi KOReader Plugin — User Guide
+# Wawayomi KOReader Plugin — User Guide
 
-This document explains how to use the Suwayomi KOReader plugin with a running Suwayomi backend.
+This document explains how to use the Wawayomi KOReader plugin with a running Suwayomi backend.
 
 ## Getting Started
 
 ### Install the plugin
-1. Copy the `suwayomi.koplugin/` folder into KOReader’s plugins directory (e.g., `~/.koreader/plugins/`).
+1. Copy the `wawayomi.koplugin/` folder into KOReader's plugins directory (e.g., `~/.koreader/plugins/`).
 2. Launch KOReader.
-3. Open the **Plugins** menu and select **Suwayomi**.
+3. Open the **Plugins** menu and select **Wawayomi**.
 
 ### First-run setup
-When you launch Suwayomi for the first time, you will be prompted to enter your Suwayomi server base URL (e.g., `https://suwayomi.local`).
+When you launch Wawayomi for the first time, you will be prompted to enter your Suwayomi server base URL (e.g., `https://suwayomi.local`).
 
 - The URL must begin with `http://` or `https://` and include a hostname.
 - Trailing slashes are stripped automatically.
@@ -64,7 +64,7 @@ From the manga detail screen, choose **Read chapters**.
 When you open a chapter:
 
 1. The plugin resolves the chapter’s page URLs via GraphQL.
-2. It downloads the page images and assembles them into a single `.cbz` archive under `~/.config/koreader/plugins/suwayomi.koplugin/cache/chapters/`.
+2. It downloads the page images and assembles them into a single `.cbz` archive under `~/.config/koreader/plugins/wawayomi.koplugin/cache/chapters/`.
 3. The archive is opened in KOReader using the reader open APIs. If a reader session is already open, KOReader switches documents; otherwise it opens the reader.
 4. When the chapter finishes, the plugin can automatically advance to the next chapter on `EndOfBook`.
 
@@ -109,10 +109,10 @@ From **Settings**, you can:
 
 ## Where to look for more details
 
-- Implementation reference: `suwayomi/` (Lua source)
+- Implementation reference: `wawayomi/` (Lua source)
 - API mapping: `docs/api_mapping.md`
 - Architecture notes: `docs/architecture.md`
 - User guide: `docs/user_guide.md`
 - Milestone change notes: `docs/milestone_notes.md`
 - Plugin entry point: `plugin.lua`
-- Reading session and chapter flow: `suwayomi/reading_session.lua`
+- Reading session and chapter flow: `wawayomi/reading_session.lua`

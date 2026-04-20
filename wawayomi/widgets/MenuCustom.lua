@@ -1,6 +1,6 @@
-local Menu = require("suwayomi.widgets.Menu")
-local MenuItem = require("suwayomi.widgets.MenuItem")
-local MenuItemGrid = require("suwayomi.widgets.MenuItemGrid")
+local Menu = require("wawayomi.widgets.Menu")
+local MenuItem = require("wawayomi.widgets.MenuItem")
+local MenuItemGrid = require("wawayomi.widgets.MenuItemGrid")
 
 local Device = require("device")
 local UIManager = require("ui/uimanager")

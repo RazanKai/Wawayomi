@@ -43,7 +43,7 @@ if [[ ! -x "$APP_ROOT/AppRun" ]]; then
 fi
 
 mkdir -p "$KO_HOME_DIR/plugins"
-ln -sfn "$REPO_ROOT" "$KO_HOME_DIR/plugins/suwayomi.koplugin"
+ln -sfn "$REPO_ROOT" "$KO_HOME_DIR/plugins/wawayomi.koplugin"
 
 rm -f "$XVFB_PID_FILE" "$VNC_PID_FILE" "$APP_PID_FILE"
 

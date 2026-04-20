@@ -7,7 +7,7 @@ local DataStorage = require("datastorage")
 
 local CoverCache = {}
 
-local cache_dir = DataStorage:getSettingsDir() .. "/plugins/suwayomi.koplugin/cache/covers/"
+local cache_dir = DataStorage:getSettingsDir() .. "/plugins/wawayomi.koplugin/cache/covers/"
 
 local function mkdir_p(path)
   if ok_lfs and lfs then

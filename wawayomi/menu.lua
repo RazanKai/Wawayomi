@@ -5,11 +5,11 @@ local ok_menu, BaseMenu = pcall(require, "ui/widget/menu")
 local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
 local ok_gettext, _ = pcall(require, "gettext")
 
-local catalog = require("suwayomi.catalog")
-local settings = require("suwayomi.settings")
-local first_run = require("suwayomi.first_run")
-local config = require("suwayomi.config")
-local ui = require("suwayomi.ui")
+local catalog = require("wawayomi.catalog")
+local settings = require("wawayomi.settings")
+local first_run = require("wawayomi.first_run")
+local config = require("wawayomi.config")
+local ui = require("wawayomi.ui")
 
 -- Fallback translations
 if not ok_gettext then

@@ -5,9 +5,9 @@ local ok_menu, BaseMenu = pcall(require, "ui/widget/menu")
 local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
 local ok_gettext, _ = pcall(require, "gettext")
 
-local config = require("suwayomi.config")
-local net = require("suwayomi.net")
-local ui = require("suwayomi.ui")
+local config = require("wawayomi.config")
+local net = require("wawayomi.net")
+local ui = require("wawayomi.ui")
 
 if not ok_gettext then
     _ = function(s) return s end

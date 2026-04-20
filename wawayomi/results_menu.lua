@@ -1,12 +1,8 @@
 -- Results menu using custom Menu subclass for mosaic display.
 
-local MenuCustom = require("suwayomi.widgets.MenuCustom")
-local MenuItemGrid = require("suwayomi.widgets.MenuItemGrid")
-local UIManager = require("ui/uimanager")
-local _ = require("gettext")
-local logger = require("logger")
-
-local cover_cache = require("suwayomi.cover_cache")
+local MenuCustom = require("wawayomi.widgets.MenuCustom")
+local MenuItemGrid = require("wawayomi.widgets.MenuItemGrid")
+local cover_cache = require("wawayomi.cover_cache")
 
 local M = {}
 
@@ -36,8 +32,8 @@ function M.show(opts)
             table.insert(items, {
                 text = tostring(manga.title or "<untitled>"),
                 manga_cover = cover_path,
-                suwayomi_manga = manga,
-                suwayomi_source = source,
+                wawayomi_manga = manga,
+                wawayomi_source = source,
             })
         end
 
@@ -49,7 +45,7 @@ function M.show(opts)
                 if ok then
                     local path = cover_cache:get_cover_path(source and source.id, manga.id)
                     for _, item in ipairs(self.item_table) do
-                        if item.suwayomi_manga and item.suwayomi_manga.id == manga.id then
+                        if item.wawayomi_manga and item.wawayomi_manga.id == manga.id then
                             item.manga_cover = path
                             break
                         end
@@ -66,13 +62,13 @@ function M.show(opts)
         if has_next then
             table.insert(items, {
                 text = _("Next page >"),
-                suwayomi_nav = "next",
+                wawayomi_nav = "next",
             })
         end
         if self._page > 1 then
             table.insert(items, {
                 text = _("< Previous page"),
-                suwayomi_nav = "prev",
+                wawayomi_nav = "prev",
             })
         end
         if #items == 0 then
@@ -83,7 +79,7 @@ function M.show(opts)
         end
         table.insert(items, {
             text = _("Back"),
-            suwayomi_nav = "back",
+            wawayomi_nav = "back",
         })
 
         return items
@@ -118,26 +114,26 @@ function M.show(opts)
     end
 
     function ResultsMenu:onMenuSelect(item)
-        if item.suwayomi_nav == "back" then
+        if item.wawayomi_nav == "back" then
             UIManager:close(self)
             return true
         end
-        if item.suwayomi_nav == "next" then
+        if item.wawayomi_nav == "next" then
             if self:_load_page(self._page + 1) then
                 self.page = 1
                 self:updateItems(MenuItemGrid, 1, false)
             end
             return true
         end
-        if item.suwayomi_nav == "prev" then
+        if item.wawayomi_nav == "prev" then
             if self:_load_page(math.max(1, self._page - 1)) then
                 self.page = 1
                 self:updateItems(MenuItemGrid, 1, false)
             end
             return true
         end
-        if item.suwayomi_manga and on_manga_select then
-            on_manga_select(item.suwayomi_manga, item.suwayomi_source)
+        if item.wawayomi_manga and on_manga_select then
+            on_manga_select(item.wawayomi_manga, item.wawayomi_source)
             return true
         end
         return true

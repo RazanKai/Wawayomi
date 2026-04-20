@@ -1,10 +1,10 @@
 -- Reading session orchestrator for chapter open/prefetch/next transitions.
 
-local ok_store, chapter_store = pcall(require, "suwayomi.chapter_store")
-local ok_resolver, chapter_resolver = pcall(require, "suwayomi.chapter_resolver")
-local ok_bridge_mod, reader_bridge_mod = pcall(require, "suwayomi.reader_bridge")
-local ok_ui, ui = pcall(require, "suwayomi.ui")
-local ok_log, log = pcall(require, "suwayomi.log")
+local ok_store, chapter_store = pcall(require, "wawayomi.chapter_store")
+local ok_resolver, chapter_resolver = pcall(require, "wawayomi.chapter_resolver")
+local ok_bridge_mod, reader_bridge_mod = pcall(require, "wawayomi.reader_bridge")
+local ok_ui, ui = pcall(require, "wawayomi.ui")
+local ok_log, log = pcall(require, "wawayomi.log")
 
 local M = {}
 

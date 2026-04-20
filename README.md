@@ -90,10 +90,10 @@ By default, TLS certificate validation is enabled.
 
 ## 6) Where to look for more details
 
-- Implementation reference: `suwayomi/` (Lua source)
+- Implementation reference: `wawayomi/` (Lua source)
 - API mapping: `docs/api_mapping.md`
 - Architecture notes: `docs/architecture.md`
 - User guide: `docs/user_guide.md`
 - Milestone change notes: `docs/milestone_notes.md`
 - Plugin entry point: `plugin.lua`
-- Reading session and chapter flow: `suwayomi/reading_session.lua`
+- Reading session and chapter flow: `wawayomi/reading_session.lua`

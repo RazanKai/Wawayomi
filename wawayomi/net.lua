@@ -1,8 +1,8 @@
 -- Suwayomi network client helper.
 -- Provides GET/POST wrappers with TLS policy control and normalized errors.
 
-local config = require("suwayomi.config")
-local json_codec = require("suwayomi.json_codec")
+local config = require("wawayomi.config")
+local json_codec = require("wawayomi.json_codec")
 
 local M = {}
 
