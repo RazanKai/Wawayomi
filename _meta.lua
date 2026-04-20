@@ -1,7 +1,7 @@
 local _ = require("gettext")
 
 return {
-    name = "suwayomi",
-    fullname = _("Suwayomi"),
-    description = _([[Browse and read manga from a self-hosted Suwayomi server.]]),
+    name = "wawayomi",
+    fullname = _("Wawayomi"),
+    description = _([[Wawayomi — a KOReader client for self-hosted Suwayomi servers. Browse sources, read manga, and more.]]),
 }

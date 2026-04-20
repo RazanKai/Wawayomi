@@ -1,6 +1,6 @@
-# Suwayomi KOReader Plugin
+# Wawayomi — KOReader Suwayomi Client
 
-Suwayomi is a **KOReader plugin** that lets you browse and read manga from a running **Suwayomi server** directly on your device.
+Wawayomi is a **KOReader plugin** that lets you browse and read manga from a running **Suwayomi server** directly on your device.
 
 This plugin is designed for **KOReader environments** (e.g., Kobo, Android, Linux) that support Lua plugins and provides a lightweight UI for:
 
@@ -16,9 +16,9 @@ This plugin is designed for **KOReader environments** (e.g., Kobo, Android, Linu
 ## 1) Quickstart (First Run)
 
 ### 1.1 Install the plugin
-1. Copy the `suwayomi.koplugin/` folder into your KOReader plugins directory (e.g., `~/.koreader/plugins/` or your device's plugin folder).
+1. Extract the `wawayomi.koplugin/` folder from the release zip into your KOReader plugins directory (e.g., `~/.koreader/plugins/` or your device's plugin folder).
 2. Launch KOReader and open the **Plugins** menu.
-3. Select **Suwayomi** to start the plugin.
+3. Select **Wawayomi** to start the plugin.
 
 ### 1.2 Configure server URL (First Run)
 
@@ -40,7 +40,7 @@ On success, the plugin downloads the chapter pages, builds a `.cbz` archive in t
 
 ---
 
-## 2) What this plugin supports (v1 scope)
+## 2) Features
 
 - **Source listing**: Browse sources available on the server.
 - **Manga listing**: View popular/latest manga and search within a source.
@@ -73,7 +73,7 @@ By default, TLS certificate validation is enabled.
 ## 4) Known limitations
 
 - **Server dependency**: The plugin only works with a running Suwayomi backend that implements the expected API contracts.
-- **Global search support**: Global cross-source search depends on server support. If the server does not support it, the plugin will show a “not supported” message.
+- **Global search support**: Global cross-source search depends on server support. If the server does not support it, the plugin will show a "not supported" message.
 - **Temporary storage**: Downloaded chapter pages are stored in a CBZ archive under the plugin cache directory.
 - **No built-in library/favorites persistence**: There is no local library or bookmark syncing beyond what the server provides.
 - **KOReader API variance**: The plugin uses KOReader reader open APIs; failures must be resolved through KOReader compatibility rather than an `xdg-open` fallback.
