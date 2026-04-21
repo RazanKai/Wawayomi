@@ -249,6 +249,61 @@ mutation fetchChapters($mangaId: Int!) {
 }
 ]]
 
+-- Schema note (Suwayomi v2.1.x): updateManga mutation uses UpdateMangaInput with
+-- fields: id (Int!, required), patch (UpdateMangaPatchInput!, required).
+-- UpdateMangaPatchInput only exposes inLibrary: Boolean.
+-- Response UpdateMangaPayload has: manga: MangaType! (non-null).
+-- Confirmed via live server introspection.
+local GRAPHQL_UPDATE_MANGA = [[
+mutation updateManga($id: Int!, $inLibrary: Boolean!) {
+  updateManga(input: { id: $id, patch: { inLibrary: $inLibrary } }) {
+    manga {
+      id
+      sourceId
+      url
+      title
+      thumbnailUrl
+      description
+      author
+      artist
+      genre
+      status
+      inLibrary
+      latestUploadedChapter {
+        id
+      }
+    }
+  }
+}
+]]
+
+-- Schema note (Suwayomi v2.1.x): mangas query accepts a condition argument
+-- (MangaConditionInput) with an inLibrary: Boolean field. Response is
+-- MangaNodeList with a nodes array (not a Relay connection with edges/cursor pagination).
+-- Confirmed via live server introspection and test query.
+local GRAPHQL_LIST_LIBRARY_MANGA = [[
+query listLibraryManga {
+  mangas(condition: { inLibrary: true }) {
+    nodes {
+      id
+      sourceId
+      url
+      title
+      thumbnailUrl
+      description
+      author
+      artist
+      genre
+      status
+      inLibrary
+      latestUploadedChapter {
+        id
+      }
+    }
+  }
+}
+]]
+
 -- Schema note (Suwayomi v2.1.x): fetchManga mutation uses FetchMangaInput with
 -- field id: Int!. Response FetchMangaPayload has:
 -- manga: MangaType (nested under fetchManga.manga in the response data).
@@ -558,6 +613,79 @@ function M.fetch_manga_detail(manga_id)
         return nil, { message = "fetchManga manga field missing", type = "not_found" }
     end
     return normalize_manga(raw), nil
+end
+
+function M.update_manga_library(manga_id, in_library)
+    local ok_pcall, result, err = pcall(function()
+        local vars = {
+            id = tonumber(manga_id),
+            inLibrary = in_library,
+        }
+        local ok, data, _, gql_err = net.graphql(GRAPHQL_UPDATE_MANGA, vars)
+        if not ok then
+            return nil, gql_err
+        end
+        local payload = data and safe_field(data, "updateManga")
+        if not payload then
+            return nil, { message = "updateManga response missing", type = "parse_error" }
+        end
+        local raw = safe_field(payload, "manga")
+        if not raw then
+            return nil, { message = "updateManga manga field missing", type = "not_found" }
+        end
+        return normalize_manga(raw), nil
+    end)
+    if not ok_pcall then
+        return nil, { message = tostring(result), type = "internal" }
+    end
+    return result, err
+end
+
+function M.list_library_manga()
+    local ok_pcall, result, err = pcall(function()
+        local ok, data, _, gql_err = net.graphql(GRAPHQL_LIST_LIBRARY_MANGA)
+        if not ok then
+            return nil, gql_err
+        end
+        local nodes = {}
+        if data and data.mangas and type(data.mangas.nodes) == "table" then
+            nodes = data.mangas.nodes
+        end
+        return normalize_items(nodes, normalize_manga), nil
+    end)
+    if not ok_pcall then
+        return nil, { message = tostring(result), type = "internal" }
+    end
+    return result, err
+end
+
+function M.faux_global_search(sources, query)
+    local groups = {}
+    if type(sources) == "table" then
+        for _, src in ipairs(sources) do
+            local results, has_next_or_err = M.fetch_source_manga(src.id, "SEARCH", 1, query)
+            if results ~= nil then
+                -- fetch_source_manga returns (list, hasNext) on success
+                table.insert(groups, {
+                    source = src,
+                    mangas = results,
+                    hasNext = has_next_or_err or false,
+                })
+            else
+                -- has_next_or_err is the error struct on failure
+                table.insert(groups, {
+                    source = src,
+                    mangas = nil,
+                    error = has_next_or_err,
+                })
+            end
+        end
+    end
+    return {
+        supported = true,
+        query = query,
+        groups = groups,
+    }
 end
 
 function M.build_page_image_url(manga_id, chapter_index, page_index, opts)
