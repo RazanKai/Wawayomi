@@ -1,5 +1,10 @@
 -- Results menu using custom Menu subclass for mosaic display.
 
+local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
+if not ok_uimanager then UIManager = nil end
+local ok_logger, logger = pcall(require, "logger")
+if not ok_logger then logger = { warn = function() end, dbg = function() end } end
+
 local MenuCustom = require("wawayomi.widgets.MenuCustom")
 local MenuItemGrid = require("wawayomi.widgets.MenuItemGrid")
 local cover_cache = require("wawayomi.cover_cache")
