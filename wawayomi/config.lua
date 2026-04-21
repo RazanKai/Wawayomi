@@ -8,6 +8,7 @@ local STORAGE_KEY_PREFIX = "wawayomi_"
 local SERVER_URL_KEY = STORAGE_KEY_PREFIX .. "server_url"
 local UNSAFE_TLS_KEY = STORAGE_KEY_PREFIX .. "unsafe_tls"
 local READER_HIJACK_FILEMANAGER_KEY = STORAGE_KEY_PREFIX .. "reader_hijack_filemanager"
+local LANGUAGE_FILTER_KEY = STORAGE_KEY_PREFIX .. "language_filter"
 
 local backend = nil
 local backend_type = nil
@@ -321,6 +322,14 @@ function M.set_reader_filemanager_hijack_enabled(enabled)
         warn_no_persistence()
     end
     return ok
+end
+
+function M.get_language_filter()
+    return retrieve(LANGUAGE_FILTER_KEY, "") or ""
+end
+
+function M.set_language_filter(lang)
+    return persist(LANGUAGE_FILTER_KEY, lang or "")
 end
 
 function M.get_backend_type()
