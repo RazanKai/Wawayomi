@@ -10,3 +10,6 @@ Thumbs.db
 # Logs
 *.log
 .grepai/
+
+# PRD drafts (local only)
+docs/prds/
