@@ -284,27 +284,31 @@ end
 
 function MangaInfoWidget:_buildDescription(description, width, height)
     local label_face = Font:getFace("smallinfofontbold")
-    local group = VerticalGroup:new { align = "left" }
-    table.insert(group, TextWidget:new { text = _("Description"), face = label_face })
-    table.insert(group, VerticalSpan:new { width = Size.span.vertical_default })
-
+    local content_widget
     if non_empty(description) then
-        table.insert(group, ScrollTextWidget:new {
+        content_widget = ScrollTextWidget:new {
             text = tostring(description),
             face = Font:getFace("cfont", 17),
             width = width,
             height = height,
             dialog = self,
-        })
+        }
     else
-        table.insert(group, TextBoxWidget:new {
+        content_widget = TextBoxWidget:new {
             text = _("(no description)"),
             face = Font:getFace("cfont", 17),
             width = width,
             alignment = "left",
-        })
+        }
     end
-    return group
+    -- Constructor-style ensures VerticalGroup calls _recalculate() in init(),
+    -- giving getSize().h the correct value for the spacer computation in _buildContent().
+    return VerticalGroup:new {
+        align = "left",
+        TextWidget:new { text = _("Description"), face = label_face },
+        VerticalSpan:new { width = Size.span.vertical_default },
+        content_widget,
+    }
 end
 
 function MangaInfoWidget:onShow()
