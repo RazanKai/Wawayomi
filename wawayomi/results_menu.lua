@@ -4,6 +4,10 @@ local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
 if not ok_uimanager then UIManager = nil end
 local ok_logger, logger = pcall(require, "logger")
 if not ok_logger then logger = { warn = function() end, dbg = function() end } end
+local ok_gettext, _ = pcall(require, "gettext")
+if not ok_gettext then _ = function(s) return s end end
+local ok_infomsg, InfoMessage = pcall(require, "ui/widget/infomessage")
+if not ok_infomsg then InfoMessage = nil end
 
 local MenuCustom = require("wawayomi.widgets.MenuCustom")
 local MenuItemGrid = require("wawayomi.widgets.MenuItemGrid")
@@ -93,7 +97,7 @@ function M.show(opts)
     function ResultsMenu:_load_page(page)
         local mangas, has_next, err = fetch_page(page)
         if err then
-            UIManager:show(require("ui/widget/infomessage"):new{ text = tostring(err.message or err) })
+            UIManager:show(InfoMessage:new{ text = tostring(err.message or err) })
             return false
         end
 
@@ -102,7 +106,7 @@ function M.show(opts)
         end
 
         if page > 1 and #mangas == 0 and not has_next then
-            UIManager:show(require("ui/widget/infomessage"):new{ text = _("No more pages.") })
+            UIManager:show(InfoMessage:new{ text = _("No more pages.") })
             return false
         end
 
