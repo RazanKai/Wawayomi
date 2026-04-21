@@ -25,6 +25,10 @@ if not ok_gettext then
     _ = function(s) return s end
 end
 local cover_cache = require("wawayomi.cover_cache")
+local ok_api, api = pcall(require, "wawayomi.api")
+if not ok_api then api = nil end
+local ok_ui, ui = pcall(require, "wawayomi.ui")
+if not ok_ui then ui = nil end
 
 local Screen = Device.screen
 
@@ -42,6 +46,7 @@ end
 function MangaInfoWidget:init()
     self.manga = self.manga or {}
     self.title = self.title or self.manga.title or _("Manga")
+    self.is_favorited = (self.manga.in_library == true)
 
     self.covers_fullscreen = true
     self.dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
@@ -116,9 +121,25 @@ function MangaInfoWidget:_buildContent()
     local buttons = {
         {
             {
-                text = _("Read chapters"),
+                text = _("View chapters"),
                 callback = function()
                     if self.on_view_chapters then self.on_view_chapters() end
+                end,
+            },
+            {
+                text = self.is_favorited and "♥" or "♡",
+                callback = function()
+                    if not api then
+                        if ui then ui.alert(_("Library feature unavailable")) end
+                        return
+                    end
+                    local ok_manga, err = api.update_manga_library(self.manga.id, not self.is_favorited)
+                    if err then
+                        if ui then ui.alert(err.message or _("Failed to update library")) end
+                    else
+                        self.is_favorited = not self.is_favorited
+                        UIManager:setDirty(self, "all")
+                    end
                 end,
             },
             {
@@ -136,6 +157,18 @@ function MangaInfoWidget:_buildContent()
 
     local description_group = self:_buildDescription(manga.description, screen_w - 2 * Size.padding.large, desc_height)
 
+    -- Compute remaining vertical space so the button row anchors to the bottom.
+    -- Fixed-height items: title bar, cover/meta group, description group.
+    -- Three VerticalSpan separators: above book_info_group, above description_group,
+    -- and the computed span inserted before the button row.
+    local title_bar_h = title_bar:getSize().h
+    local book_info_group_h = cover_height
+    local description_group_h = description_group:getSize().h
+    local button_table_h = self.button_table:getSize().h
+    local sep_h = 2 * Size.span.vertical_large   -- two fixed separators (before book_info and before description)
+    local remaining_h = math.max(0,
+        screen_h - title_bar_h - book_info_group_h - description_group_h - sep_h - button_table_h)
+
     return VerticalGroup:new {
         align = "left",
         title_bar,
@@ -143,9 +176,9 @@ function MangaInfoWidget:_buildContent()
         book_info_group,
         VerticalSpan:new { width = Size.span.vertical_large },
         description_group,
-        VerticalSpan:new { width = Size.span.vertical_large },
+        VerticalSpan:new { width = remaining_h },
         CenterContainer:new {
-            dimen = Geom:new { w = screen_w, h = self.button_table:getSize().h },
+            dimen = Geom:new { w = screen_w, h = button_table_h },
             self.button_table,
         },
     }
