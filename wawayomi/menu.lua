@@ -10,6 +10,7 @@ local settings = require("wawayomi.settings")
 local first_run = require("wawayomi.first_run")
 local config = require("wawayomi.config")
 local ui = require("wawayomi.ui")
+local ok_fav, favorites = pcall(require, "wawayomi.favorites")
 
 -- Fallback translations
 if not ok_gettext then
@@ -57,6 +58,14 @@ function SuwayomiMenu:init()
             text = _("Settings"),
             callback = function()
                 settings.show_settings()
+            end,
+        },
+        {
+            text = _("Favorites"),
+            callback = function()
+                if ok_fav then
+                    favorites.show_favorites()
+                end
             end,
         },
         {
