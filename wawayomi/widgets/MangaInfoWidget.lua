@@ -133,12 +133,28 @@ function MangaInfoWidget:_buildContent()
                         if ui then ui.alert(_("Library feature unavailable")) end
                         return
                     end
-                    local ok_manga, err = api.update_manga_library(self.manga.id, not self.is_favorited)
+                    local updated_manga, err = api.update_manga_library(self.manga.id, not self.is_favorited)
                     if err then
                         if ui then ui.alert(err.message or _("Failed to update library")) end
                     else
                         self.is_favorited = not self.is_favorited
-                        UIManager:setDirty(self, "all")
+                        -- Sync manga state so _buildContent() picks up the new in_library value.
+                        if updated_manga then
+                            self.manga = updated_manga
+                        else
+                            self.manga.in_library = self.is_favorited
+                        end
+                        -- Rebuild widget content in-place so the heart symbol updates.
+                        self[1] = FrameContainer:new {
+                            width = self.dimen.w,
+                            height = self.dimen.h,
+                            background = Blitbuffer.COLOR_WHITE,
+                            bordersize = 0,
+                            padding = 0,
+                            margin = 0,
+                            self:_buildContent(),
+                        }
+                        UIManager:setDirty(self, function() return "ui", self.dimen end)
                     end
                 end,
             },
