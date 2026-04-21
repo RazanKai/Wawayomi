@@ -190,6 +190,116 @@ local function show_catalog_menu_fallback()
         sort_sources(sources)
     end
 
+    local function show_global_search(initial_query, sources)
+        local query = initial_query or ""
+
+        local function search_and_render()
+            local result = api.faux_global_search(sources or {}, query)
+            if not result then
+                show_alert("Global search failed: unexpected nil result")
+                return
+            end
+
+            local GlobalSearchMenu = BaseMenu:extend({})
+
+            function GlobalSearchMenu:init()
+                self.title = _("Global Search")
+                self.item_table = {}
+
+                table.insert(self.item_table, {
+                    text = _("New search"),
+                    callback = function()
+                        UIManager:close(self)
+                        ui.input(_("Global Search query (cross-source):"), query, function(value)
+                            local new_query = value and (value:match("^%s*(.-)%s*$") or "") or ""
+                            if new_query == "" then
+                                show_alert(_("Global search cancelled: no query entered."))
+                                return
+                            end
+                            query = new_query
+                            search_and_render()
+                        end)
+                    end,
+                })
+
+                table.insert(self.item_table, {
+                    text = _("Refresh"),
+                    callback = function()
+                        UIManager:close(self)
+                        search_and_render()
+                    end,
+                })
+
+                table.insert(self.item_table, {
+                    text = _("Back"),
+                    callback = function()
+                        UIManager:close(self)
+                    end,
+                })
+
+                table.insert(self.item_table, {
+                    text = _("---"),
+                    enabled = false,
+                })
+
+                for _, grp in ipairs(result.groups or {}) do
+                    local src_name = (grp.source and (grp.source.name or grp.source.id)) or "<unknown>"
+                    local count = grp.mangas and #grp.mangas or 0
+                    local label = string.format("%s — %d result%s", src_name, count, (count == 1 and "" or "s"))
+                    table.insert(self.item_table, {
+                        text = label,
+                        callback = function()
+                            UIManager:close(self)
+                            local ok, err = results_menu.show({
+                                source = grp.source,
+                                kind = query,
+                                fetch_page = function(target_page)
+                                    local mangas, hasNext_or_err = api.fetch_source_manga(grp.source.id, "SEARCH", target_page, query)
+                                    if not mangas then
+                                        return nil, nil, hasNext_or_err
+                                    end
+                                    return mangas, hasNext_or_err, nil
+                                end,
+                                on_manga_select = function(manga, src)
+                                    open_manga_menu(src or grp.source, manga)
+                                end,
+                            })
+                            if not ok then
+                                show_alert("Failed to show search results: " .. tostring(err or "unknown"))
+                            end
+                        end,
+                    })
+                end
+
+                if #result.groups == 0 then
+                    table.insert(self.item_table, {
+                        text = _("No results"),
+                        enabled = false,
+                    })
+                end
+
+                BaseMenu.init(self)
+            end
+
+            UIManager:show(GlobalSearchMenu:new())
+        end
+
+        if query == "" then
+            ui.input(_("Global Search query (cross-source):"), "", function(value)
+                local new_query = value and (value:match("^%s*(.-)%s*$") or "") or ""
+                if new_query == "" then
+                    show_alert(_("Global search cancelled: no query entered."))
+                    return
+                end
+                query = new_query
+                search_and_render()
+            end)
+            return
+        end
+
+        search_and_render()
+    end
+
     local function open_source_list_menu()
         local display_sources = {}
         if sources and type(sources) == "table" then
@@ -438,118 +548,6 @@ local function parse_filter_input(input)
         return nil
     end
     return out
-end
-
-local function show_global_search(initial_query, sources)
-    local query = initial_query or ""
-
-    local function search_and_render()
-        local result = api.faux_global_search(sources or {}, query)
-        if not result then
-            show_alert("Global search failed: unexpected nil result")
-            return
-        end
-
-        local GlobalSearchMenu = BaseMenu:extend({})
-
-        function GlobalSearchMenu:init()
-            self.title = _("Global Search")
-            self.item_table = {}
-
-            table.insert(self.item_table, {
-                text = _("New search"),
-                callback = function()
-                    UIManager:close(self)
-                    ui.input(_("Global Search query (cross-source):"), query, function(value)
-                        local new_query = value and (value:match("^%s*(.-)%s*$") or "") or ""
-                        if new_query == "" then
-                            show_alert(_("Global search cancelled: no query entered."))
-                            return
-                        end
-                        query = new_query
-                        search_and_render()
-                    end)
-                end,
-            })
-
-            table.insert(self.item_table, {
-                text = _("Refresh"),
-                callback = function()
-                    UIManager:close(self)
-                    search_and_render()
-                end,
-            })
-
-            table.insert(self.item_table, {
-                text = _("Back"),
-                callback = function()
-                    UIManager:close(self)
-                end,
-            })
-
-            table.insert(self.item_table, {
-                text = _("---"),
-                enabled = false,
-            })
-
-            for _, grp in ipairs(result.groups or {}) do
-                local src_name = (grp.source and (grp.source.name or grp.source.id)) or "<unknown>"
-                local count = grp.mangas and #grp.mangas or 0
-                local label = string.format("%s — %d result%s", src_name, count, (count == 1 and "" or "s"))
-                table.insert(self.item_table, {
-                    text = label,
-                    callback = function()
-                        UIManager:close(self)
-                        local ok, err = results_menu.show({
-                            source = grp.source,
-                            kind = query,
-                            fetch_page = function(target_page)
-                                -- Per-source pagination: fetch next page for this specific source.
-                                -- fetch_source_manga returns (list, hasNext) on success or (nil, err) on failure.
-                                local mangas, hasNext_or_err = api.fetch_source_manga(grp.source.id, "SEARCH", target_page, query)
-                                if not mangas then
-                                    return nil, nil, hasNext_or_err
-                                end
-                                return mangas, hasNext_or_err, nil
-                            end,
-                            on_manga_select = function(manga, src)
-                                open_manga_menu(src or grp.source, manga)
-                            end,
-                        })
-                        if not ok then
-                            show_alert("Failed to show search results: " .. tostring(err or "unknown"))
-                        end
-                    end,
-                })
-            end
-
-            if #result.groups == 0 then
-                table.insert(self.item_table, {
-                    text = _("No results"),
-                    enabled = false,
-                })
-            end
-
-            BaseMenu.init(self)
-        end
-
-        UIManager:show(GlobalSearchMenu:new())
-    end
-
-    if query == "" then
-        ui.input(_("Global Search query (cross-source):"), "", function(value)
-            local new_query = value and (value:match("^%s*(.-)%s*$") or "") or ""
-            if new_query == "" then
-                show_alert(_("Global search cancelled: no query entered."))
-                return
-            end
-            query = new_query
-            search_and_render()
-        end)
-        return
-    end
-
-    search_and_render()
 end
 
 local M = {}
