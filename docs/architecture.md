@@ -25,6 +25,7 @@ wawayomi/
 ├── chapter_store.lua    # CBZ assembly, cache paths, prefetch state, retention
 ├── config.lua           # Server URL + TLS settings persistence
 ├── cover_cache.lua      # Disk-backed cover image cache with extension detection
+├── favorites.lua        # UI module that loads and renders the user's library manga from the Suwayomi server
 ├── first_run.lua        # First-run server URL prompt
 ├── log.lua              # Structured logging facade
 ├── menu.lua             # Core menu widget
@@ -72,7 +73,7 @@ graph TD
 - Cover image with aspect-ratio scaling and gray border
 - Metadata grid: Title, Author, Artist, Genre, Status
 - Scrollable description area
-- Action buttons: "Read chapters", "Back"
+- Action buttons: "View chapters", heart toggle (♥/♡ for favorites), "Back"
 - Swipe/dismiss support
 
 ```mermaid
@@ -80,7 +81,7 @@ graph TD
     A[MangaInfoWidget] --> B[TitleBar]
     A --> C[HorizontalGroup<br/>cover + metadata]
     A --> D[ScrollTextWidget<br/>description]
-    A --> E[ButtonTable<br/>Read chapters / Back]
+    A --> E[ButtonTable<br/>View chapters / ♥ heart / Back]
 ```
 
 ## Chapter Subsystem — Four-Layer Reading Session
@@ -181,9 +182,10 @@ Plugin changes are validated using the **virdevenv** development environment:
 
 ## Data Flow Summary
 
-1. **User selects "Browse sources"** → `catalog.show_source_catalog()` → `api.list_sources()`
-2. **Select source** → `catalog.show_source_detail()` → `api.fetch_source_manga()`
-3. **Select manga** → `MangaInfoWidget` shown via `catalog` → user taps "Read chapters"
+1. **User selects "Browse sources"** → `catalog.show_catalog_menu_fallback()` → `api.list_sources()`
+   - Source list can be filtered by name (client-side) or by language (client-side in-memory; selection persisted via `config.set_language_filter()`). An active language filter is shown in the source list title as `[<lang>]`.
+2. **Select source** → `catalog.show_catalog_menu_fallback()` → `api.fetch_source_manga()`
+3. **Select manga** → `MangaInfoWidget` shown via `catalog` → user taps "View chapters"
 4. **Select chapter** → `ReadingSession.open_chapter()`:
    - `ChapterStore.prepare_chapter()` fetches page URLs, builds CBZ
    - `ReaderBridge.open_or_switch()` opens CBZ in KOReader
@@ -192,6 +194,9 @@ Plugin changes are validated using the **virdevenv** development environment:
    - `ChapterStore.prefetch_chapter()` queues next chapter for background download
 5. **End of chapter** → reader emits `EndOfBook` → `ReadingSession.on_end_of_book()` auto-advances to next
 6. **User back navigation** → `go_back_requested` event → `ReaderBridge.close_reader_ui()` → returns to catalog
+7. **Global search** → `catalog.show_global_search(display_sources, query)` → `api.faux_global_search(sources, query)`: iterates visible sources sequentially calling `api.fetch_source_manga` for each; results grouped by source; per-source errors collected without aborting the fan-out.
+8. **User selects "Favorites"** (main menu) → `favorites.show_favorites()` → `api.list_library_manga()` → results shown in a `BaseMenu`; tapping a manga opens `MangaInfoWidget` (with `api.fetch_manga_detail()` enrichment, non-fatal on failure).
+9. **Heart button in MangaInfoWidget** → `api.update_manga_library(manga.id, new_state)` → toggles `is_favorited` state and repaints via `UIManager:setDirty`.
 
 ## Notes on Drift Prevention
 
