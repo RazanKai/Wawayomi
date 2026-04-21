@@ -20,6 +20,7 @@ When you launch Wawayomi for the first time, you will be prompted to enter your 
 After configuration, the main menu offers:
 
 - **Browse sources** – Browse available manga sources.
+- **Favorites** – View manga you have added to your library.
 - **Settings** – Modify server URL, toggle TLS verification, or check connection.
 - **Exit** – Quit the plugin.
 
@@ -38,15 +39,15 @@ Within a source, you can switch between tabs:
 You can also toggle between **List** and **Mosaic** views.
 
 ### Filters
-You can filter sources by name via the “Filter sources” menu option.
+You can filter sources by name via the “Filter sources” menu option. You can also filter by language — see [Language filter](#language-filter) below.
 
 ## Global Search
 
-Global search is a fan-out search across all sources.
+Global search fans out your query across all currently-visible sources entirely client-side — no server support required.
 
-- If the server supports it, results are grouped by source.
-- If the server does not support global search, you will see a “not supported” message.
-- Individual source groups may fail; the plugin shows errors per group.
+- Results are grouped by source.
+- If a single source fails to respond, the remaining sources still return results; per-source errors are shown inline without interrupting the overall search.
+- The set of sources searched is scoped to whatever is currently visible in the source list. If you have a language filter active, only sources matching that filter are searched.
 
 ## Manga Detail & Chapters
 
@@ -54,7 +55,7 @@ Global search is a fan-out search across all sources.
 Selecting a manga shows metadata (title, author, description, status).
 
 ### Chapter list
-From the manga detail screen, choose **Read chapters**.
+From the manga detail screen, choose **View chapters**.
 
 - Use page navigation (`< Previous page`, `Next page >`) if there are multiple pages.
 - Select a chapter to download and open.
@@ -93,12 +94,65 @@ From **Settings**, you can:
 - The plugin downloads and opens chapters as CBZ archives in KOReader.
 - If opening fails, use the KOReader logs and `~/.config/koreader/crash.log` to diagnose the issue.
 
+## v0.2.0 Features
+
+### Language filter
+
+The source list can be filtered by the language a source serves, in addition to filtering by name.
+
+**To apply a language filter:**
+
+1. Open **Browse sources** from the main menu.
+2. Select **Filter by language** from the source list menu.
+3. Pick a language from the list. Only languages that appear in at least one of your installed sources are shown, plus an **All** option to clear the filter.
+4. The source list updates immediately to show only matching sources. The active filter is shown in the source list title as `[en]` (or whichever language code is selected).
+
+**To remove the filter:** Open **Filter by language** again and select **All**.
+
+The language filter also scopes global search — only sources that are currently visible after filtering are searched.
+
+### Global search
+
+Global search now works entirely client-side without requiring any server-side endpoint. When you run a global search, the plugin queries each currently-visible source sequentially and groups the results by source.
+
+- No "not supported" error will appear — global search always works as long as at least one source is reachable.
+- If an individual source fails (network timeout, source error), the plugin records the error for that source and continues searching the rest. You see results from all sources that responded successfully.
+- If a language filter is active, only the filtered sources are searched.
+
+### View chapters
+
+The manga detail button that opens the chapter list has been renamed from **Read chapters** to **View chapters**. The behavior is unchanged — tapping it opens the chapter list for that manga. The new label more accurately describes what the button does (browsing the chapter list rather than immediately starting to read).
+
+### Favorites
+
+You can save a manga to your favorites directly from the manga detail screen and then browse all your saved manga from the main menu.
+
+**To add a manga to favorites:**
+
+1. Open any manga's detail screen (tap the manga from a source or search result).
+2. Tap the **♡** (heart outline) button in the action bar.
+3. The button changes to **♥** (filled heart) to confirm the manga has been added to your library.
+
+**To remove a manga from favorites:**
+
+1. Open the manga's detail screen.
+2. Tap the **♥** (filled heart) button.
+3. The button changes back to **♡** to confirm the manga has been removed.
+
+**To browse your favorites:**
+
+1. From the main menu, select **Favorites**.
+2. Your library manga are shown in a list with cover images.
+3. Tap any manga to open its detail screen.
+
+Favorites are stored on the Suwayomi server using its native library system. They persist across KOReader sessions and across devices that connect to the same server.
+
 ## Known Limitations
 
 - **Server dependency**: The plugin only works with a running Suwayomi backend that implements the expected API contracts.
-- **Global search support**: Global cross-source search depends on server support. If the server does not support it, only source-specific browsing is available.
+- **Global search performance**: Global search runs client-side by querying each source sequentially. On installs with many sources this may take a moment to complete.
 - **Temporary storage**: Downloaded chapter archives are stored under `cache/chapters/` inside the plugin cache directory.
-- **No built-in library/favorites persistence**: There is no local library or bookmark syncing beyond what the server provides.
+- **Favorites are server-side**: Favorites are stored in the Suwayomi server's library and persist across sessions and devices. They are not stored locally in KOReader.
 - **KOReader API variance**: The plugin uses KOReader reader open APIs; if reader open fails, the issue must be resolved through KOReader compatibility rather than an `xdg-open` fallback.
 
 ## Development and troubleshooting
