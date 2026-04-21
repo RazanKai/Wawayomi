@@ -162,7 +162,7 @@ function MangaInfoWidget:_buildContent()
     -- Three VerticalSpan separators: above book_info_group, above description_group,
     -- and the computed span inserted before the button row.
     local title_bar_h = title_bar:getSize().h
-    local book_info_group_h = cover_height
+    local book_info_group_h = book_info_group:getSize().h
     local description_group_h = description_group:getSize().h
     local button_table_h = self.button_table:getSize().h
     local sep_h = 2 * Size.span.vertical_large   -- two fixed separators (before book_info and before description)
@@ -247,21 +247,18 @@ end
 function MangaInfoWidget:_buildMetaGroup(manga, width)
     local label_face = Font:getFace("smallinfofontbold")
     local value_face = Font:getFace("cfont", 18)
-    local group = VerticalGroup:new { align = "left" }
+    local t = { align = "left" }
 
     local function add_row(label, value)
         if not non_empty(value) then return end
-        table.insert(group, TextWidget:new {
-            text = label,
-            face = label_face,
-        })
-        table.insert(group, TextBoxWidget:new {
+        table.insert(t, TextWidget:new { text = label, face = label_face })
+        table.insert(t, TextBoxWidget:new {
             text = tostring(value),
             face = value_face,
             width = width,
             alignment = "left",
         })
-        table.insert(group, VerticalSpan:new { width = Size.span.vertical_default })
+        table.insert(t, VerticalSpan:new { width = Size.span.vertical_default })
     end
 
     add_row(_("Title"), manga.title)
@@ -273,13 +270,12 @@ function MangaInfoWidget:_buildMetaGroup(manga, width)
         add_row(_("Status"), status)
     end
 
-    if #group == 0 then
-        table.insert(group, TextWidget:new {
-            text = _("No metadata available"),
-            face = value_face,
-        })
+    if #t == 0 then
+        table.insert(t, TextWidget:new { text = _("No metadata available"), face = value_face })
     end
-    return group
+    -- Pass t directly to the constructor so init() → _recalculate() runs on the
+    -- populated table, giving getSize().h the correct value for layout computation.
+    return VerticalGroup:new(t)
 end
 
 function MangaInfoWidget:_buildDescription(description, width, height)
