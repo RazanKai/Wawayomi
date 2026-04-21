@@ -7,6 +7,7 @@ local MangaInfoWidget = require("wawayomi.widgets.MangaInfoWidget")
 local reading_session = require("wawayomi.reading_session")
 local ui = require("wawayomi.ui")
 local logger = require("logger")
+local ok_cfg, config = pcall(require, "wawayomi.config")
 local ok_menu, BaseMenu = pcall(require, "ui/widget/menu")
 local ok_uimanager, UIManager = pcall(require, "ui/uimanager")
 local ok_gettext, _ = pcall(require, "gettext")
@@ -183,6 +184,7 @@ local function show_catalog_menu_fallback()
     end
 
     local filter = ""
+    local language_filter = (ok_cfg and config and type(config.get_language_filter) == "function" and config.get_language_filter()) or ""
     local sources, fetch_err = api.list_sources()
     if sources and type(sources) == "table" then
         sort_sources(sources)
@@ -194,9 +196,24 @@ local function show_catalog_menu_fallback()
             display_sources = filter_sources(sources, filter)
         end
 
+        -- Apply language filter after name filter.
+        if language_filter ~= "" then
+            local filtered = {}
+            for _, src in ipairs(display_sources) do
+                if (src.language or ""):lower() == language_filter:lower() then
+                    filtered[#filtered + 1] = src
+                end
+            end
+            display_sources = filtered
+        end
+
         local SourcesMenu = BaseMenu:extend({})
         function SourcesMenu:init()
-            self.title = _("Suwayomi Source Catalog")
+            local title = _("Suwayomi Source Catalog")
+            if language_filter ~= "" then
+                title = title .. " [" .. language_filter .. "]"
+            end
+            self.title = title
             self.item_table = {}
 
             if fetch_err then
@@ -221,7 +238,7 @@ local function show_catalog_menu_fallback()
                             return
                         end
                         UIManager:close(self)
-                        show_global_search(query)
+                        show_global_search(query, display_sources)
                     end)
                 end,
             })
@@ -234,6 +251,73 @@ local function show_catalog_menu_fallback()
                         UIManager:close(self)
                         open_source_list_menu()
                     end)
+                end,
+            })
+
+            table.insert(self.item_table, {
+                text = _("Filter by language"),
+                callback = function()
+                    -- Collect unique non-empty language values from the full unfiltered source list.
+                    local lang_set = {}
+                    local lang_list = {}
+                    if sources and type(sources) == "table" then
+                        for _, src in ipairs(sources) do
+                            local lang = src.language or ""
+                            if lang ~= "" and not lang_set[lang] then
+                                lang_set[lang] = true
+                                lang_list[#lang_list + 1] = lang
+                            end
+                        end
+                    end
+                    table.sort(lang_list)
+
+                    local sources_menu_self = self
+                    local LangMenu = BaseMenu:extend({})
+                    function LangMenu:init()
+                        self.title = _("Filter by language")
+                        self.item_table = {}
+
+                        -- "All" option clears the language filter.
+                        table.insert(self.item_table, {
+                            text = _("All"),
+                            callback = function()
+                                language_filter = ""
+                                if ok_cfg and config and type(config.set_language_filter) == "function" then
+                                    config.set_language_filter(language_filter)
+                                end
+                                UIManager:close(self)
+                                UIManager:close(sources_menu_self)
+                                open_source_list_menu()
+                            end,
+                        })
+
+                        for _, lang in ipairs(lang_list) do
+                            local lang_val = lang
+                            table.insert(self.item_table, {
+                                text = lang_val,
+                                callback = function()
+                                    language_filter = lang_val
+                                    if ok_cfg and config and type(config.set_language_filter) == "function" then
+                                        config.set_language_filter(language_filter)
+                                    end
+                                    UIManager:close(self)
+                                    UIManager:close(sources_menu_self)
+                                    open_source_list_menu()
+                                end,
+                            })
+                        end
+
+                        table.insert(self.item_table, {
+                            text = _("Back"),
+                            callback = function()
+                                UIManager:close(self)
+                            end,
+                        })
+
+                        BaseMenu.init(self)
+                    end
+
+                    UIManager:show(LangMenu:new())
                 end,
             })
 
@@ -356,18 +440,13 @@ local function parse_filter_input(input)
     return out
 end
 
-local function show_global_search(initial_query)
+local function show_global_search(initial_query, sources)
     local query = initial_query or ""
-    local page = 1
 
     local function search_and_render()
-        local result, err = api.global_search(query, page)
+        local result = api.faux_global_search(sources or {}, query)
         if not result then
-            show_alert("Global search failed: " .. tostring(err and err.message or "Unknown error"))
-            return
-        end
-        if not result.supported then
-            show_alert("Global search not supported by your Suwayomi server.")
+            show_alert("Global search failed: unexpected nil result")
             return
         end
 
@@ -388,7 +467,6 @@ local function show_global_search(initial_query)
                             return
                         end
                         query = new_query
-                        page = 1
                         search_and_render()
                     end)
                 end,
@@ -401,28 +479,6 @@ local function show_global_search(initial_query)
                     search_and_render()
                 end,
             })
-
-            if page > 1 then
-                table.insert(self.item_table, {
-                    text = _("< Previous page"),
-                    callback = function()
-                        UIManager:close(self)
-                        page = math.max(1, page - 1)
-                        search_and_render()
-                    end,
-                })
-            end
-
-            if result.hasNext then
-                table.insert(self.item_table, {
-                    text = _("Next page >"),
-                    callback = function()
-                        UIManager:close(self)
-                        page = page + 1
-                        search_and_render()
-                    end,
-                })
-            end
 
             table.insert(self.item_table, {
                 text = _("Back"),
@@ -448,25 +504,13 @@ local function show_global_search(initial_query)
                             source = grp.source,
                             kind = query,
                             fetch_page = function(target_page)
-                                local refreshed, refresh_err = api.global_search(query, target_page)
-                                if not refreshed then
-                                    return nil, nil, refresh_err
+                                -- Per-source pagination: fetch next page for this specific source.
+                                -- fetch_source_manga returns (list, hasNext) on success or (nil, err) on failure.
+                                local mangas, hasNext_or_err = api.fetch_source_manga(grp.source.id, "SEARCH", target_page, query)
+                                if not mangas then
+                                    return nil, nil, hasNext_or_err
                                 end
-                                if not refreshed.supported then
-                                    return {}, false, { message = _("Global search unsupported by your Suwayomi server.") }
-                                end
-
-                                local selected_group
-                                for _, g in ipairs(refreshed.groups or {}) do
-                                    if g.source and grp.source and g.source.id == grp.source.id then
-                                        selected_group = g
-                                        break
-                                    end
-                                end
-                                if not selected_group then
-                                    return {}, false, { message = _("Source group not found on refreshed page.") }
-                                end
-                                return selected_group.mangas or {}, selected_group.hasNext, nil
+                                return mangas, hasNext_or_err, nil
                             end,
                             on_manga_select = function(manga, src)
                                 open_manga_menu(src or grp.source, manga)
@@ -500,7 +544,6 @@ local function show_global_search(initial_query)
                 return
             end
             query = new_query
-            page = 1
             search_and_render()
         end)
         return
