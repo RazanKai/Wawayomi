@@ -43,8 +43,90 @@ local function show_catalog_menu_fallback()
 
         local ChaptersMenu = BaseMenu:extend({})
         function ChaptersMenu:init()
+            self.context = self.context or {}
             self.title = _("Chapters")
             self.item_table = {}
+
+            table.insert(self.item_table, {
+                text = _("Sort Chapters"),
+                callback = function()
+                    local sort_options = {
+                        { label = _("Date (newest)"), value = "date_newest" },
+                        { label = _("Date (oldest)"), value = "date_oldest" },
+                        { label = _("Scanlator"), value = "scanlator" },
+                        { label = _("Chapter number"), value = "chapter_number" },
+                    }
+
+                    local SortMenu = BaseMenu:extend({})
+                    function SortMenu:init()
+                        self.title = _("Sort Chapters")
+                        self.item_table = {}
+
+                        for _, opt in ipairs(sort_options) do
+                            local opt_val = opt
+                            table.insert(self.item_table, {
+                                text = opt.label,
+                                callback = function()
+                                    if ok_config and config and type(config.set_chapter_sort) == "function" then
+                                        config.set_chapter_sort(opt_val.value)
+                                    end
+                                    local chapters = self.parent.context.chapters or {}
+                                    if opt_val.value == "scanlator" then
+                                        table.sort(chapters, function(a, b)
+                                            local a_scan = (type(a) == "table" and a.scanlator) or "Unknown"
+                                            local b_scan = (type(b) == "table" and b.scanlator) or "Unknown"
+                                            if a_scan ~= b_scan then
+                                                return a_scan < b_scan
+                                            end
+                                            local a_num = (type(a) == "table" and a.chapterNumber) or 0
+                                            local b_num = (type(b) == "table" and b.chapterNumber) or 0
+                                            return a_num < b_num
+                                        end)
+                                    elseif opt_val.value == "chapter_number" then
+                                        table.sort(chapters, function(a, b)
+                                            local a_num = (type(a) == "table" and a.chapterNumber) or 0
+                                            local b_num = (type(b) == "table" and b.chapterNumber) or 0
+                                            return a_num < b_num
+                                        end)
+                                    elseif opt_val.value == "date_newest" then
+                                        table.sort(chapters, function(a, b)
+                                            local a_date = (type(a) == "table" and a.dateUpload) or 0
+                                            local b_date = (type(b) == "table" and b.dateUpload) or 0
+                                            return a_date > b_date
+                                        end)
+                                    elseif opt_val.value == "date_oldest" then
+                                        table.sort(chapters, function(a, b)
+                                            local a_date = (type(a) == "table" and a.dateUpload) or 0
+                                            local b_date = (type(b) == "table" and b.dateUpload) or 0
+                                            return a_date < b_date
+                                        end)
+                                    end
+                                    UIManager:close(self)
+                                    UIManager:close(self.parent)
+                                    open_chapters_menu(self.parent.context)
+                                end,
+                            })
+                        end
+
+                        table.insert(self.item_table, {
+                            text = _("Back"),
+                            callback = function()
+                                UIManager:close(self)
+                            end,
+                        })
+
+                        BaseMenu.init(self)
+                    end
+
+                    local sort_menu = SortMenu:new{ parent = self }
+                    UIManager:show(sort_menu)
+                end,
+            })
+
+            table.insert(self.item_table, {
+                text = _("---"),
+                enabled = false,
+            })
 
             for _, chap in ipairs(chapters or {}) do
                 local label = string.format("%s (%.2f)", chap.title or "<chapter>", chap.number or 0)
@@ -78,7 +160,7 @@ local function show_catalog_menu_fallback()
             BaseMenu.init(self)
         end
 
-        UIManager:show(ChaptersMenu:new())
+        UIManager:show(ChaptersMenu:new{ context = context })
     end
 
     local function open_manga_menu(source, manga)
