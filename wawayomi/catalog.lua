@@ -409,6 +409,7 @@ local function show_catalog_menu_fallback()
                                     language_filter = lang_val
                                     if ok_cfg and config and type(config.set_language_filter) == "function" then
                                         config.set_language_filter(language_filter)
+                                     UIManager:setDirty("partial")
                                     end
                                     UIManager:close(self)
                                     UIManager:close(sources_menu_self)

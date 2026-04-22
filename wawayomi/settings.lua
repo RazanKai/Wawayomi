@@ -61,7 +61,8 @@ function M.show_settings()
                         local ok = config.set_server_url(normalized)
                         local read_back = config.get_server_url()
                         if ok and read_back and read_back == normalized then
-                            ui.alert("Saved Suwayomi server URL: " .. read_back)
+                             ui.alert("Saved Suwayomi server URL: " .. read_back)
+                             UIManager:setDirty("partial")
                         else
                             local backend = config.get_backend_type and config.get_backend_type() or "unknown"
                             local diag = config.get_persistence_diagnostics and config.get_persistence_diagnostics() or "no diagnostics"
@@ -76,7 +77,8 @@ function M.show_settings()
                     local enabled = config.is_unsafe_tls_enabled()
                     config.set_unsafe_tls_enabled(not enabled)
                     local mode = config.is_unsafe_tls_enabled() and "UNSAFE (no cert validation)" or "STRICT (validate certificates)"
-                    ui.alert("TLS mode set to: " .. mode)
+                     ui.alert("TLS mode set to: " .. mode)
+                     UIManager:setDirty("partial")
                 end,
             },
             {
@@ -86,7 +88,8 @@ function M.show_settings()
                     local enabled = config.is_reader_filemanager_hijack_enabled()
                     config.set_reader_filemanager_hijack_enabled(not enabled)
                     local mode = config.is_reader_filemanager_hijack_enabled() and _("enabled") or _("disabled")
-                    ui.alert(_("Reader file-cabinet hijack") .. ": " .. mode)
+                     ui.alert(_("Reader file-cabinet hijack") .. ": " .. mode)
+                     UIManager:setDirty("partial")
                 end,
             },
             {
