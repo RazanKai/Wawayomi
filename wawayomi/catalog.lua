@@ -70,37 +70,6 @@ local function show_catalog_menu_fallback()
                                     if ok_config and config and type(config.set_chapter_sort) == "function" then
                                         config.set_chapter_sort(opt_val.value)
                                     end
-                                    local chapters = self.parent.context.chapters or {}
-                                    if opt_val.value == "scanlator" then
-                                        table.sort(chapters, function(a, b)
-                                            local a_scan = (type(a) == "table" and a.scanlator) or "Unknown"
-                                            local b_scan = (type(b) == "table" and b.scanlator) or "Unknown"
-                                            if a_scan ~= b_scan then
-                                                return a_scan < b_scan
-                                            end
-                                            local a_num = (type(a) == "table" and a.chapterNumber) or 0
-                                            local b_num = (type(b) == "table" and b.chapterNumber) or 0
-                                            return a_num < b_num
-                                        end)
-                                    elseif opt_val.value == "chapter_number" then
-                                        table.sort(chapters, function(a, b)
-                                            local a_num = (type(a) == "table" and a.chapterNumber) or 0
-                                            local b_num = (type(b) == "table" and b.chapterNumber) or 0
-                                            return a_num < b_num
-                                        end)
-                                    elseif opt_val.value == "date_newest" then
-                                        table.sort(chapters, function(a, b)
-                                            local a_date = (type(a) == "table" and a.dateUpload) or 0
-                                            local b_date = (type(b) == "table" and b.dateUpload) or 0
-                                            return a_date > b_date
-                                        end)
-                                    elseif opt_val.value == "date_oldest" then
-                                        table.sort(chapters, function(a, b)
-                                            local a_date = (type(a) == "table" and a.dateUpload) or 0
-                                            local b_date = (type(b) == "table" and b.dateUpload) or 0
-                                            return a_date < b_date
-                                        end)
-                                    end
                                     UIManager:close(self)
                                     UIManager:close(self.parent)
                                     open_chapters_menu(self.parent.context)

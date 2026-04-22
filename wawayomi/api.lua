@@ -110,6 +110,7 @@ local function normalize_chapter(raw)
         manga_id = safe_field(raw, "mangaId") or "",
         title = safe_field(raw, "name") or safe_field(raw, "title") or "",
         number = safe_field(raw, "chapterNumber") or safe_field(raw, "chapter") or nil,
+        scanlator = safe_field(raw, "scanlator") or "",
         upload_date = safe_field(raw, "uploadDate") or nil,
         page_count = safe_field(raw, "pageCount") or nil,
         is_read = safe_field(raw, "isRead") or false,
@@ -117,6 +118,49 @@ local function normalize_chapter(raw)
         last_page_read = safe_field(raw, "lastPageRead") or nil,
     }
 end
+
+
+local function apply_chapter_sort(chapters)
+    if not ok_cfg or not config or type(config.get_chapter_sort) ~= "function" then
+        return chapters
+    end
+    local sort_pref = config.get_chapter_sort()
+
+    if sort_pref == "scanlator" then
+        table.sort(chapters, function(a, b)
+            local a_scan = (type(a) == "table" and a.scanlator) or ""
+            if a_scan == "" then a_scan = "Unknown" end
+            local b_scan = (type(b) == "table" and b.scanlator) or ""
+            if b_scan == "" then b_scan = "Unknown" end
+            if a_scan ~= b_scan then
+                return a_scan < b_scan
+            end
+            local a_num = tonumber((type(a) == "table" and a.number) or 0) or 0
+            local b_num = tonumber((type(b) == "table" and b.number) or 0) or 0
+            return a_num < b_num
+        end)
+    elseif sort_pref == "chapter_number" then
+        table.sort(chapters, function(a, b)
+            local a_num = tonumber((type(a) == "table" and a.number) or 0) or 0
+            local b_num = tonumber((type(b) == "table" and b.number) or 0) or 0
+            return a_num < b_num
+        end)
+    elseif sort_pref == "date_newest" or sort_pref == nil or sort_pref == "" then
+        table.sort(chapters, function(a, b)
+            local a_date = tonumber((type(a) == "table" and a.upload_date) or 0) or 0
+            local b_date = tonumber((type(b) == "table" and b.upload_date) or 0) or 0
+            return a_date > b_date
+        end)
+    elseif sort_pref == "date_oldest" then
+        table.sort(chapters, function(a, b)
+            local a_date = tonumber((type(a) == "table" and a.upload_date) or 0) or 0
+            local b_date = tonumber((type(b) == "table" and b.upload_date) or 0) or 0
+            return a_date < b_date
+        end)
+    end
+    return chapters
+end
+
 
 local function extract_manga_nodes(parsed)
     if type(parsed) ~= "table" then
@@ -239,6 +283,7 @@ mutation fetchChapters($mangaId: Int!) {
       url
       name
       chapterNumber
+      scanlator
       uploadDate
       pageCount
       isRead
@@ -430,7 +475,7 @@ function M.get_chapter_list(manga_id, page)
         nodes = data.fetchChapters.chapters
     end
     local list = normalize_items(nodes, normalize_chapter)
-    return list, false, nil
+    return apply_chapter_sort(list), false, nil
 end
 
 function M.global_search(query, page)
@@ -596,7 +641,8 @@ function M.fetch_chapters(manga_id)
     if type(chapters_raw) ~= "table" then
         chapters_raw = {}
     end
-    return normalize_items(chapters_raw, normalize_chapter), nil
+    local normalized = normalize_items(chapters_raw, normalize_chapter)
+    return apply_chapter_sort(normalized), nil
 end
 
 function M.fetch_manga_detail(manga_id)

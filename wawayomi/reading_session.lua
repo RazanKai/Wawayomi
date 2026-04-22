@@ -307,41 +307,6 @@ function M.open_chapter(opts)
     session.manga_id = manga_id
     session.chapters = chapters or {}
 
-    if session.chapters and #session.chapters > 0 then
-        if ok_config and config and type(config.get_chapter_sort) == "function" then
-            local sort_pref = config.get_chapter_sort()
-            if sort_pref == "scanlator" then
-                table.sort(session.chapters, function(a, b)
-                    local a_scan = (type(a) == "table" and a.scanlator) or "Unknown"
-                    local b_scan = (type(b) == "table" and b.scanlator) or "Unknown"
-                    if a_scan ~= b_scan then
-                        return a_scan < b_scan
-                    end
-                    local a_num = (type(a) == "table" and a.chapterNumber) or 0
-                    local b_num = (type(b) == "table" and b.chapterNumber) or 0
-                    return a_num < b_num
-                end)
-            elseif sort_pref == "chapter_number" then
-                table.sort(session.chapters, function(a, b)
-                    local a_num = (type(a) == "table" and a.chapterNumber) or 0
-                    local b_num = (type(b) == "table" and b.chapterNumber) or 0
-                    return a_num < b_num
-                end)
-            elseif sort_pref == "date_newest" then
-                table.sort(session.chapters, function(a, b)
-                    local a_date = (type(a) == "table" and a.uploadDate) or 0
-                    local b_date = (type(b) == "table" and b.uploadDate) or 0
-                    return a_date > b_date
-                end)
-            elseif sort_pref == "date_oldest" then
-                table.sort(session.chapters, function(a, b)
-                    local a_date = (type(a) == "table" and a.uploadDate) or 0
-                    local b_date = (type(b) == "table" and b.uploadDate) or 0
-                    return a_date < b_date
-                end)
-            end
-        end
-    end
     session.current_chapter = chapter
     session.on_return_callback = opts.on_return_callback
 
