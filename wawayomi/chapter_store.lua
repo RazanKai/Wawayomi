@@ -150,7 +150,7 @@ local function chapter_path(source_id, manga_id, chapter_id)
         .. ".cbz"
 end
 
-local function build_cbz(path, page_urls)
+local function build_cbz(path, page_urls, opts)
     if not ok_archiver or not Archiver then
         return nil, err("archive writer unavailable", "dependency")
     end
@@ -171,7 +171,17 @@ local function build_cbz(path, page_urls)
 
     writer:setZipCompression("deflate")
 
+    opts = opts or {}
+    local started_at = os.time()
+
     for index, url in ipairs(page_urls or {}) do
+        if os.time() - started_at > 60 or (opts.cancelled and opts.cancelled.flag) then
+            writer:close()
+            os.remove(tmp_path)
+            local msg = opts.cancelled and opts.cancelled.flag and "download cancelled - cancellation" or "download cancelled - timeout"
+            local typ = opts.cancelled and opts.cancelled.flag and "cancelled" or "timeout"
+            return nil, { message = msg, type = typ, partial_pages = index - 1, total_pages = #page_urls }
+        end
         local ok_fetch, bytes, status, fetch_err = net.download(url)
         if not ok_fetch then
             writer:close()
@@ -258,7 +268,7 @@ function M.prepare_chapter(source_id, manga_id, chapter_id, opts)
         return nil, err("unable to determine cache path", "io")
     end
 
-    local built, build_err = build_cbz(path, urls)
+    local built, build_err = build_cbz(path, urls, opts)
     if not built then
         set_prefetch_state(source_id, manga_id, chapter_id, "failed", build_err and build_err.message or "build_failed")
         return nil, build_err
