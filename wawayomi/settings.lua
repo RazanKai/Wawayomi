@@ -25,13 +25,14 @@ function M.show_settings()
         return
     end
 
-    local current = config.get_server_url()
-    local tls_mode = config.is_unsafe_tls_enabled() and "(unsafe TLS enabled)" or "(strict TLS)"
-    local configured_state = config.is_configured() and "yes" or "no"
-
     local SettingsMenu = BaseMenu:extend({})
-    function SettingsMenu:init()
-        self.title = _("Suwayomi Settings")
+
+    function SettingsMenu:refreshItems()
+        local current = config.get_server_url()
+        local tls_mode = config.is_unsafe_tls_enabled() and "(unsafe TLS enabled)" or "(strict TLS)"
+        local configured_state = config.is_configured() and "yes" or "no"
+        local hijack_mode = config.is_reader_filemanager_hijack_enabled() and _("enabled") or _("disabled")
+
         self.item_table = {
             {
                 text = _("Configured") .. ": " .. configured_state,
@@ -62,7 +63,7 @@ function M.show_settings()
                         local read_back = config.get_server_url()
                         if ok and read_back and read_back == normalized then
                              ui.alert("Saved Suwayomi server URL: " .. read_back)
-                             UIManager:setDirty("partial")
+                             self:refreshItems()
                         else
                             local backend = config.get_backend_type and config.get_backend_type() or "unknown"
                             local diag = config.get_persistence_diagnostics and config.get_persistence_diagnostics() or "no diagnostics"
@@ -78,18 +79,17 @@ function M.show_settings()
                     config.set_unsafe_tls_enabled(not enabled)
                     local mode = config.is_unsafe_tls_enabled() and "UNSAFE (no cert validation)" or "STRICT (validate certificates)"
                      ui.alert("TLS mode set to: " .. mode)
-                     UIManager:setDirty("partial")
+                     self:refreshItems()
                 end,
             },
             {
-                text = _("Reader file-cabinet hijack") .. ": "
-                    .. (config.is_reader_filemanager_hijack_enabled() and _("enabled") or _("disabled")),
+                text = _("Reader file-cabinet hijack") .. ": " .. hijack_mode,
                 callback = function()
                     local enabled = config.is_reader_filemanager_hijack_enabled()
                     config.set_reader_filemanager_hijack_enabled(not enabled)
                     local mode = config.is_reader_filemanager_hijack_enabled() and _("enabled") or _("disabled")
                      ui.alert(_("Reader file-cabinet hijack") .. ": " .. mode)
-                     UIManager:setDirty("partial")
+                     self:refreshItems()
                 end,
             },
             {
@@ -119,6 +119,16 @@ function M.show_settings()
             },
         }
 
+        if self.updateItems then
+            self:updateItems()
+        else
+            UIManager:setDirty("partial")
+        end
+    end
+
+    function SettingsMenu:init()
+        self.title = _("Suwayomi Settings")
+        self:refreshItems()
         BaseMenu.init(self)
     end
 

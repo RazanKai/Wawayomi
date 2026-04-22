@@ -16,8 +16,8 @@ local function validate_url(url)
     return url:match("^https?://[%w%-%.%[%]:]+") ~= nil
 end
 
-local function show_input_dialog(prompt, default)
-    return ui.input(prompt, default)
+local function show_input_dialog(prompt, default, callback)
+    return ui.input(prompt, default, callback)
 end
 
 local function show_alert(message)
