@@ -33,7 +33,7 @@ On first run, the plugin prompts you to enter your Suwayomi server base URL (e.g
 1. From the main menu, choose **Browse sources**.
 2. Select a source (e.g., a manga source provided by your Suwayomi server).
 3. Browse **Popular**, **Latest**, or **Search** to find a manga.
-4. Select a manga, then choose **Read chapters**.
+4. Select a manga, then choose **View chapters**.
 5. Select a chapter to download and open it.
 
 On success, the plugin downloads the chapter pages, builds a `.cbz` archive in the plugin cache directory, and opens it in KOReader.
@@ -42,9 +42,11 @@ On success, the plugin downloads the chapter pages, builds a `.cbz` archive in t
 
 ## 2) Features
 
-- **Source listing**: Browse sources available on the server.
+- **Source listing**: Browse sources available on the server with optional language filtering.
 - **Manga listing**: View popular/latest manga and search within a source.
+- **Global search**: Search across all filtered sources simultaneously (client-side fan-out).
 - **Manga detail**: See metadata (title, author, description, status, cover, etc.).
+- **Favorites**: Add manga to your Suwayomi library with the heart button; view all favorites from the main menu.
 - **Chapter browsing**: List chapters and download pages for a selected chapter.
 - **Chapter open flow**: Downloads chapter pages into a CBZ archive and opens it in KOReader.
 - **Settings**: Update server URL, toggle TLS verification, and run a basic health check.
@@ -73,9 +75,8 @@ By default, TLS certificate validation is enabled.
 ## 4) Known limitations
 
 - **Server dependency**: The plugin only works with a running Suwayomi backend that implements the expected API contracts.
-- **Global search support**: Global cross-source search depends on server support. If the server does not support it, the plugin will show a "not supported" message.
 - **Temporary storage**: Downloaded chapter pages are stored in a CBZ archive under the plugin cache directory.
-- **No built-in library/favorites persistence**: There is no local library or bookmark syncing beyond what the server provides.
+- **Favorites backed by server**: Favorites are stored in the Suwayomi server's library system — they persist across devices but require a live server connection to load.
 - **KOReader API variance**: The plugin uses KOReader reader open APIs; failures must be resolved through KOReader compatibility rather than an `xdg-open` fallback.
 
 ---
