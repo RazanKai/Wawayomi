@@ -119,10 +119,12 @@ function M.show_settings()
             },
         }
 
-        if self.updateItems then
-            self:updateItems()
-        else
-            UIManager:setDirty("partial")
+        if self.item_group then
+            if self.updateItems then
+                self:updateItems()
+            else
+                UIManager:setDirty("partial")
+            end
         end
     end
 
