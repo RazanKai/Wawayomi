@@ -196,6 +196,10 @@ local function build_cbz(path, page_urls, opts)
             os.remove(tmp_path)
             return nil, err(writer.err or "failed to add page to archive", "io")
         end
+
+        if opts.progress_callback then
+            opts.progress_callback(index, #page_urls)
+        end
     end
 
     writer:close()
@@ -257,9 +261,17 @@ function M.prepare_chapter(source_id, manga_id, chapter_id, opts)
 
     set_prefetch_state(source_id, manga_id, chapter_id, "running", "fetching_pages")
     local urls, fetch_err = api.fetch_chapter_page_urls(chapter_id, opts.format)
-    if not urls or #urls == 0 then
+    if fetch_err then
         set_prefetch_state(source_id, manga_id, chapter_id, "failed", fetch_err and fetch_err.message or "no pages")
         return nil, err(fetch_err and fetch_err.message or "no page urls", "fetch_urls")
+    end
+    if not urls or #urls == 0 then
+        set_prefetch_state(source_id, manga_id, chapter_id, "failed", "no pages")
+        return nil, err("no page urls", "fetch_urls")
+    end
+
+    if opts.progress_callback then
+        opts.progress_callback(0, #urls)
     end
 
     local path = chapter_path(source_id, manga_id, chapter_id)
