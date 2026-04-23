@@ -132,6 +132,11 @@ local function apply_chapter_sort(chapters)
     local function get_num(c) return tonumber((type(c) == "table" and c.number) or 0) or 0 end
     local function get_date(c)
         local d = (type(c) == "table" and c.upload_date) or ""
+        -- If it's a numeric timestamp (epoch), compare as number
+        local num_d = tonumber(d)
+        if num_d ~= nil then
+            return num_d
+        end
         return tostring(d)
     end
 
@@ -144,22 +149,26 @@ local function apply_chapter_sort(chapters)
     elseif sort_pref == "date_newest" or sort_pref == nil or sort_pref == "" then
         table.sort(chapters, function(a, b)
             local a_date, b_date = get_date(a), get_date(b)
-            if a_date == b_date then
-                local a_num, b_num = get_num(a), get_num(b)
-                if a_num == b_num then return false end
-                return a_num > b_num
+            if type(a_date) == type(b_date) and a_date ~= b_date then
+                return a_date > b_date
+            elseif type(a_date) ~= type(b_date) then
+                return tostring(a_date) > tostring(b_date)
             end
-            return a_date > b_date
+            local a_num, b_num = get_num(a), get_num(b)
+            if a_num == b_num then return false end
+            return a_num > b_num
         end)
     elseif sort_pref == "date_oldest" then
         table.sort(chapters, function(a, b)
             local a_date, b_date = get_date(a), get_date(b)
-            if a_date == b_date then
-                local a_num, b_num = get_num(a), get_num(b)
-                if a_num == b_num then return false end
-                return a_num < b_num
+            if type(a_date) == type(b_date) and a_date ~= b_date then
+                return a_date < b_date
+            elseif type(a_date) ~= type(b_date) then
+                return tostring(a_date) < tostring(b_date)
             end
-            return a_date < b_date
+            local a_num, b_num = get_num(a), get_num(b)
+            if a_num == b_num then return false end
+            return a_num < b_num
         end)
     end
     return chapters

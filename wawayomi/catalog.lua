@@ -66,7 +66,7 @@ local function show_catalog_menu_fallback()
                             table.insert(self.item_table, {
                                 text = opt.label,
                                 callback = function()
-                                    if ok_config and config and type(config.set_chapter_sort) == "function" then
+                                    if ok_cfg and config and type(config.set_chapter_sort) == "function" then
                                         config.set_chapter_sort(opt_val.value)
                                     end
                                     UIManager:close(self)
@@ -112,7 +112,7 @@ local function show_catalog_menu_fallback()
                         self.title = _("Filter Scanlators")
                         self.item_table = {}
                         local excluded = {}
-                        if ok_config and config and type(config.get_excluded_scanlators) == "function" then
+                        if ok_cfg and config and type(config.get_excluded_scanlators) == "function" then
                             excluded = config.get_excluded_scanlators()
                         end
 
@@ -122,7 +122,7 @@ local function show_catalog_menu_fallback()
                             table.insert(self.item_table, {
                                 text = prefix .. s_name,
                                 callback = function()
-                                    if ok_config and config and type(config.toggle_excluded_scanlator) == "function" then
+                                    if ok_cfg and config and type(config.toggle_excluded_scanlator) == "function" then
                                         config.toggle_excluded_scanlator(s_name)
                                     end
                                     UIManager:close(self)
@@ -145,7 +145,7 @@ table.insert(self.item_table, {
 
             
             local excluded = {}
-            if ok_config and config and type(config.get_excluded_scanlators) == "function" then
+            if ok_cfg and config and type(config.get_excluded_scanlators) == "function" then
                 excluded = config.get_excluded_scanlators()
             end
             local filtered_chapters = {}
