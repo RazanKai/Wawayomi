@@ -129,40 +129,42 @@ local function apply_chapter_sort(chapters)
     local sort_pref = config.get_chapter_sort()
     if ok_log then log.info("[api] apply_chapter_sort: using sort_pref = " .. tostring(sort_pref)) end
 
-    if sort_pref == "scanlator" then
+    local function get_num(c) return tonumber((type(c) == "table" and c.number) or 0) or 0 end
+    local function get_date(c)
+        local d = (type(c) == "table" and c.upload_date) or ""
+        return tostring(d)
+    end
+
+    if sort_pref == "chapter_number" then
         table.sort(chapters, function(a, b)
-            local a_scan = (type(a) == "table" and a.scanlator) or ""
-            if a_scan == "" then a_scan = "Unknown" end
-            local b_scan = (type(b) == "table" and b.scanlator) or ""
-            if b_scan == "" then b_scan = "Unknown" end
-            if a_scan ~= b_scan then
-                return a_scan < b_scan
-            end
-            local a_num = tonumber((type(a) == "table" and a.number) or 0) or 0
-            local b_num = tonumber((type(b) == "table" and b.number) or 0) or 0
-            return a_num < b_num
-        end)
-    elseif sort_pref == "chapter_number" then
-        table.sort(chapters, function(a, b)
-            local a_num = tonumber((type(a) == "table" and a.number) or 0) or 0
-            local b_num = tonumber((type(b) == "table" and b.number) or 0) or 0
+            local a_num, b_num = get_num(a), get_num(b)
+            if a_num == b_num then return false end
             return a_num < b_num
         end)
     elseif sort_pref == "date_newest" or sort_pref == nil or sort_pref == "" then
         table.sort(chapters, function(a, b)
-            local a_date = tonumber((type(a) == "table" and a.upload_date) or 0) or 0
-            local b_date = tonumber((type(b) == "table" and b.upload_date) or 0) or 0
+            local a_date, b_date = get_date(a), get_date(b)
+            if a_date == b_date then
+                local a_num, b_num = get_num(a), get_num(b)
+                if a_num == b_num then return false end
+                return a_num > b_num
+            end
             return a_date > b_date
         end)
     elseif sort_pref == "date_oldest" then
         table.sort(chapters, function(a, b)
-            local a_date = tonumber((type(a) == "table" and a.upload_date) or 0) or 0
-            local b_date = tonumber((type(b) == "table" and b.upload_date) or 0) or 0
+            local a_date, b_date = get_date(a), get_date(b)
+            if a_date == b_date then
+                local a_num, b_num = get_num(a), get_num(b)
+                if a_num == b_num then return false end
+                return a_num < b_num
+            end
             return a_date < b_date
         end)
     end
     return chapters
 end
+
 
 
 local function extract_manga_nodes(parsed)

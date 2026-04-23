@@ -8,6 +8,8 @@ local ok_log, log = pcall(require, "wawayomi.log")
 local ok_config, config = pcall(require, "wawayomi.config")
 local ok_popup, BlockingDownloadPopup = pcall(require, "wawayomi.widgets.BlockingDownloadPopup")
 
+local UIManager = require("ui/uimanager")
+
 local M = {}
 
 local function err(message, type_name)

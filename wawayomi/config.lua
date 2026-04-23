@@ -10,6 +10,8 @@ local UNSAFE_TLS_KEY = STORAGE_KEY_PREFIX .. "unsafe_tls"
 local READER_HIJACK_FILEMANAGER_KEY = STORAGE_KEY_PREFIX .. "reader_hijack_filemanager"
 local LANGUAGE_FILTER_KEY = STORAGE_KEY_PREFIX .. "language_filter"
 local CHAPTER_SORT_KEY = STORAGE_KEY_PREFIX .. "chapter_sort"
+local EXCLUDED_SCANLATORS_KEY = STORAGE_KEY_PREFIX .. "excluded_scanlators"
+
 
 local backend = nil
 local backend_type = nil
@@ -363,12 +365,28 @@ function M.get_chapter_sort()
     return retrieve(CHAPTER_SORT_KEY, "date_newest")
 end
 
+
+function M.get_excluded_scanlators()
+    local val = retrieve(EXCLUDED_SCANLATORS_KEY, {})
+    if type(val) ~= "table" then return {} end
+    return val
+end
+
+function M.toggle_excluded_scanlator(name)
+    local excluded = M.get_excluded_scanlators()
+    if excluded[name] then
+        excluded[name] = nil
+    else
+        excluded[name] = true
+    end
+    persist(EXCLUDED_SCANLATORS_KEY, excluded)
+end
+
 function M.set_chapter_sort(value)
     local valid_options = {
         "date_newest",
         "date_oldest",
-        "scanlator",
-        "chapter_number",
+                "chapter_number",
     }
     for _, opt in ipairs(valid_options) do
         if value == opt then
