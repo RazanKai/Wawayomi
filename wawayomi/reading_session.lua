@@ -6,6 +6,7 @@ local ok_bridge_mod, reader_bridge_mod = pcall(require, "wawayomi.reader_bridge"
 local ok_ui, ui = pcall(require, "wawayomi.ui")
 local ok_log, log = pcall(require, "wawayomi.log")
 local ok_config, config = pcall(require, "wawayomi.config")
+local ok_popup, BlockingDownloadPopup = pcall(require, "wawayomi.widgets.BlockingDownloadPopup")
 
 local M = {}
 

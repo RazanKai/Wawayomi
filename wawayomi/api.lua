@@ -4,6 +4,7 @@
 local net = require("wawayomi.net")
 local json_codec = require("wawayomi.json_codec")
 local ok_cfg, config = pcall(require, "wawayomi.config")
+local ok_log, log = pcall(require, "wawayomi.log")
 
 local M = {}
 
@@ -122,9 +123,11 @@ end
 
 local function apply_chapter_sort(chapters)
     if not ok_cfg or not config or type(config.get_chapter_sort) ~= "function" then
+        if ok_log then log.warn("[api] apply_chapter_sort: config missing or failed") end
         return chapters
     end
     local sort_pref = config.get_chapter_sort()
+    if ok_log then log.info("[api] apply_chapter_sort: using sort_pref = " .. tostring(sort_pref)) end
 
     if sort_pref == "scanlator" then
         table.sort(chapters, function(a, b)

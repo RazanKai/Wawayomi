@@ -10,6 +10,7 @@ local VerticalSpan = require("ui/widget/verticalspan")
 local Size = require("ui/size")
 local Device = require("device")
 local Font = require("ui/font")
+local Blitbuffer = require("ffi/blitbuffer")
 
 local Screen = Device.screen
 

@@ -98,7 +98,11 @@ local function show_catalog_menu_fallback()
             })
 
             for _, chap in ipairs(chapters or {}) do
-                local label = string.format("%s (%.2f)", chap.title or "<chapter>", chap.number or 0)
+                local scanlator_str = ""
+                if type(chap) == "table" and chap.scanlator and chap.scanlator ~= "" then
+                    scanlator_str = string.format(" [%s]", chap.scanlator)
+                end
+                local label = string.format("%s (%.2f)%s", chap.title or "<chapter>", tonumber(chap.number) or 0, scanlator_str)
                 table.insert(self.item_table, {
                     text = label,
                     callback = function()
