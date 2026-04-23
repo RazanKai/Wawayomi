@@ -43,11 +43,126 @@ local function show_catalog_menu_fallback()
 
         local ChaptersMenu = BaseMenu:extend({})
         function ChaptersMenu:init()
+            self.context = self.context or {}
             self.title = _("Chapters")
             self.item_table = {}
 
+            table.insert(self.item_table, {
+                text = _("Sort Chapters"),
+                callback = function()
+                    local sort_options = {
+                        { label = _("Date (newest)"), value = "date_newest" },
+                        { label = _("Date (oldest)"), value = "date_oldest" },
+                                                { label = _("Chapter number"), value = "chapter_number" },
+                    }
+
+                    local SortMenu = BaseMenu:extend({})
+                    function SortMenu:init()
+                        self.title = _("Sort Chapters")
+                        self.item_table = {}
+
+                        for _, opt in ipairs(sort_options) do
+                            local opt_val = opt
+                            table.insert(self.item_table, {
+                                text = opt.label,
+                                callback = function()
+                                    if ok_cfg and config and type(config.set_chapter_sort) == "function" then
+                                        config.set_chapter_sort(opt_val.value)
+                                    end
+                                    UIManager:close(self)
+                                    UIManager:close(self.parent)
+                                    open_chapters_menu(self.parent.context)
+                                end,
+                            })
+                        end
+
+                        table.insert(self.item_table, {
+                            text = _("Back"),
+                            callback = function()
+                                UIManager:close(self)
+                            end,
+                        })
+
+                        BaseMenu.init(self)
+                    end
+
+                    local sort_menu = SortMenu:new{ parent = self }
+                    UIManager:show(sort_menu)
+                end,
+            })
+
+            
+            table.insert(self.item_table, {
+                text = _("Filter Scanlators"),
+                callback = function()
+                    local unique_scans = {}
+                    local scan_list = {}
+                    for _, chap in ipairs(chapters or {}) do
+                        local scan_name = (type(chap) == "table" and chap.scanlator) or ""
+                        if scan_name == "" then scan_name = "Unknown" end
+                        if not unique_scans[scan_name] then
+                            unique_scans[scan_name] = true
+                            table.insert(scan_list, scan_name)
+                        end
+                    end
+                    table.sort(scan_list)
+
+                    local FilterMenu = BaseMenu:extend({})
+                    function FilterMenu:init()
+                        self.title = _("Filter Scanlators")
+                        self.item_table = {}
+                        local excluded = {}
+                        if ok_cfg and config and type(config.get_excluded_scanlators) == "function" then
+                            excluded = config.get_excluded_scanlators()
+                        end
+
+                        for _, scan_name in ipairs(scan_list) do
+                            local s_name = scan_name
+                            local prefix = excluded[s_name] and "[X] " or "[ ] "
+                            table.insert(self.item_table, {
+                                text = prefix .. s_name,
+                                callback = function()
+                                    if ok_cfg and config and type(config.toggle_excluded_scanlator) == "function" then
+                                        config.toggle_excluded_scanlator(s_name)
+                                    end
+                                    UIManager:close(self)
+                                    UIManager:close(self.parent)
+                                    open_chapters_menu(self.parent.context)
+                                end
+                            })
+                        end
+                        table.insert(self.item_table, { text = _("Back"), callback = function() UIManager:close(self) end })
+                        BaseMenu.init(self)
+                    end
+                    UIManager:show(FilterMenu:new{ parent = self })
+                end,
+            })
+
+table.insert(self.item_table, {
+                text = _("---"),
+                enabled = false,
+            })
+
+            
+            local excluded = {}
+            if ok_cfg and config and type(config.get_excluded_scanlators) == "function" then
+                excluded = config.get_excluded_scanlators()
+            end
+            local filtered_chapters = {}
             for _, chap in ipairs(chapters or {}) do
-                local label = string.format("%s (%.2f)", chap.title or "<chapter>", chap.number or 0)
+                local scan_name = (type(chap) == "table" and chap.scanlator) or ""
+                if scan_name == "" then scan_name = "Unknown" end
+                if not excluded[scan_name] then
+                    table.insert(filtered_chapters, chap)
+                end
+            end
+
+            for _, chap in ipairs(filtered_chapters) do
+                local scanlator_str = ""
+                if type(chap) == "table" and chap.scanlator and chap.scanlator ~= "" then
+                    scanlator_str = string.format(" [%s]", chap.scanlator)
+                end
+                local label = string.format("%s (%.2f)%s", chap.title or "<chapter>", tonumber(chap.number) or 0, scanlator_str)
                 table.insert(self.item_table, {
                     text = label,
                     callback = function()
@@ -55,7 +170,7 @@ local function show_catalog_menu_fallback()
                             source_id = context.source_id,
                             manga_id = context.manga_id,
                             chapter = chap,
-                            chapters = chapters,
+                            chapters = filtered_chapters,
                             on_return_callback = function()
                                 open_chapters_menu(context)
                             end,
@@ -78,7 +193,7 @@ local function show_catalog_menu_fallback()
             BaseMenu.init(self)
         end
 
-        UIManager:show(ChaptersMenu:new())
+        UIManager:show(ChaptersMenu:new{ context = context })
     end
 
     local function open_manga_menu(source, manga)
@@ -409,6 +524,7 @@ local function show_catalog_menu_fallback()
                                     language_filter = lang_val
                                     if ok_cfg and config and type(config.set_language_filter) == "function" then
                                         config.set_language_filter(language_filter)
+                                     UIManager:setDirty("partial")
                                     end
                                     UIManager:close(self)
                                     UIManager:close(sources_menu_self)

@@ -4,6 +4,7 @@
 local net = require("wawayomi.net")
 local json_codec = require("wawayomi.json_codec")
 local ok_cfg, config = pcall(require, "wawayomi.config")
+local ok_log, log = pcall(require, "wawayomi.log")
 
 local M = {}
 
@@ -110,6 +111,7 @@ local function normalize_chapter(raw)
         manga_id = safe_field(raw, "mangaId") or "",
         title = safe_field(raw, "name") or safe_field(raw, "title") or "",
         number = safe_field(raw, "chapterNumber") or safe_field(raw, "chapter") or nil,
+        scanlator = safe_field(raw, "scanlator") or "",
         upload_date = safe_field(raw, "uploadDate") or nil,
         page_count = safe_field(raw, "pageCount") or nil,
         is_read = safe_field(raw, "isRead") or false,
@@ -117,6 +119,62 @@ local function normalize_chapter(raw)
         last_page_read = safe_field(raw, "lastPageRead") or nil,
     }
 end
+
+
+local function apply_chapter_sort(chapters)
+    if not ok_cfg or not config or type(config.get_chapter_sort) ~= "function" then
+        if ok_log then log.warn("[api] apply_chapter_sort: config missing or failed") end
+        return chapters
+    end
+    local sort_pref = config.get_chapter_sort()
+    if ok_log then log.info("[api] apply_chapter_sort: using sort_pref = " .. tostring(sort_pref)) end
+
+    local function get_num(c) return tonumber((type(c) == "table" and c.number) or 0) or 0 end
+    local function get_date(c)
+        local d = (type(c) == "table" and c.upload_date) or ""
+        -- If it's a numeric timestamp (epoch), compare as number
+        local num_d = tonumber(d)
+        if num_d ~= nil then
+            return num_d
+        end
+        return tostring(d)
+    end
+
+    if sort_pref == "chapter_number" then
+        table.sort(chapters, function(a, b)
+            local a_num, b_num = get_num(a), get_num(b)
+            if a_num == b_num then return false end
+            return a_num < b_num
+        end)
+    elseif sort_pref == "date_newest" or sort_pref == nil or sort_pref == "" then
+        table.sort(chapters, function(a, b)
+            local a_date, b_date = get_date(a), get_date(b)
+            if type(a_date) == type(b_date) and a_date ~= b_date then
+                return a_date > b_date
+            elseif type(a_date) ~= type(b_date) then
+                return tostring(a_date) > tostring(b_date)
+            end
+            local a_num, b_num = get_num(a), get_num(b)
+            if a_num == b_num then return false end
+            return a_num > b_num
+        end)
+    elseif sort_pref == "date_oldest" then
+        table.sort(chapters, function(a, b)
+            local a_date, b_date = get_date(a), get_date(b)
+            if type(a_date) == type(b_date) and a_date ~= b_date then
+                return a_date < b_date
+            elseif type(a_date) ~= type(b_date) then
+                return tostring(a_date) < tostring(b_date)
+            end
+            local a_num, b_num = get_num(a), get_num(b)
+            if a_num == b_num then return false end
+            return a_num < b_num
+        end)
+    end
+    return chapters
+end
+
+
 
 local function extract_manga_nodes(parsed)
     if type(parsed) ~= "table" then
@@ -239,6 +297,7 @@ mutation fetchChapters($mangaId: Int!) {
       url
       name
       chapterNumber
+      scanlator
       uploadDate
       pageCount
       isRead
@@ -430,7 +489,7 @@ function M.get_chapter_list(manga_id, page)
         nodes = data.fetchChapters.chapters
     end
     local list = normalize_items(nodes, normalize_chapter)
-    return list, false, nil
+    return apply_chapter_sort(list), false, nil
 end
 
 function M.global_search(query, page)
@@ -596,7 +655,8 @@ function M.fetch_chapters(manga_id)
     if type(chapters_raw) ~= "table" then
         chapters_raw = {}
     end
-    return normalize_items(chapters_raw, normalize_chapter), nil
+    local normalized = normalize_items(chapters_raw, normalize_chapter)
+    return apply_chapter_sort(normalized), nil
 end
 
 function M.fetch_manga_detail(manga_id)

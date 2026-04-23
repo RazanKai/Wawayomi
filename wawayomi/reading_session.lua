@@ -5,6 +5,10 @@ local ok_resolver, chapter_resolver = pcall(require, "wawayomi.chapter_resolver"
 local ok_bridge_mod, reader_bridge_mod = pcall(require, "wawayomi.reader_bridge")
 local ok_ui, ui = pcall(require, "wawayomi.ui")
 local ok_log, log = pcall(require, "wawayomi.log")
+local ok_config, config = pcall(require, "wawayomi.config")
+local ok_popup, BlockingDownloadPopup = pcall(require, "wawayomi.widgets.BlockingDownloadPopup")
+
+local UIManager = require("ui/uimanager")
 
 local M = {}
 
@@ -264,7 +268,39 @@ function M.open_chapter(opts)
         return false, err("reader bridge unavailable", "dependency")
     end
 
-    local prepared, prep_err = chapter_store.prepare_chapter(source_id, manga_id, chapter_id, {})
+    if not ok_popup or not BlockingDownloadPopup then
+        return false, err("blocking download popup unavailable", "dependency")
+    end
+
+    local cancelled = { flag = false }
+    local popup = BlockingDownloadPopup:new {
+        cancelled = cancelled,
+    }
+    UIManager:show(popup)
+    UIManager:forceRePaint()
+
+    local prepared, prep_err = chapter_store.prepare_chapter(source_id, manga_id, chapter_id, {
+        cancelled = cancelled,
+        progress_callback = function(current, total)
+            popup:updateProgress(current, total)
+        end,
+    })
+
+    UIManager:close(popup)
+
+    if not prepared then
+        if prep_err and (prep_err.type == "cancelled" or prep_err.type == "timeout") then
+            local msg = string.format("Download %s: %d pages downloaded.", prep_err.type, prep_err.partial_pages or 0)
+            if ok_ui and ui and type(ui.alert) == "function" then
+                ui.alert(msg)
+            end
+        else
+            if ok_ui and ui and type(ui.alert) == "function" then
+                ui.alert("Failed to prepare chapter: " .. tostring(prep_err and prep_err.message or prep_err))
+            end
+        end
+        return false, prep_err
+    end
     if not prepared then
         return false, prep_err
     end
@@ -274,6 +310,7 @@ function M.open_chapter(opts)
     session.source_id = source_id
     session.manga_id = manga_id
     session.chapters = chapters or {}
+
     session.current_chapter = chapter
     session.on_return_callback = opts.on_return_callback
 

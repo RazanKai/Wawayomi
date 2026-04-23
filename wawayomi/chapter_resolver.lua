@@ -47,36 +47,25 @@ function M.resolve_next(chapters, current_chapter_id)
         return nil, { message = "current chapter not found in list", type = "not_found" }
     end
 
-    -- Preferred path: choose the smallest chapter number greater than the current one.
-    local current_number = to_number(current.number) or to_number(current.chapterNumber)
-    local best_candidate = nil
-    local best_number = nil
 
-    if current_number ~= nil then
-        for _, candidate in ipairs(chapters) do
-            local candidate_number = to_number(candidate.number) or to_number(candidate.chapterNumber)
-            if candidate_number ~= nil and candidate_number > current_number then
-                if best_candidate == nil or candidate_number < best_number then
-                    best_candidate = candidate
-                    best_number = candidate_number
-                end
-            end
+    local ok_cfg, config = pcall(require, "wawayomi.config")
+    local sort_pref = "date_newest"
+    if ok_cfg and config and type(config.get_chapter_sort) == "function" then
+        sort_pref = config.get_chapter_sort() or "date_newest"
+    end
+
+    if sort_pref == "date_newest" then
+        if current_idx > 1 then
+            return chapters[current_idx - 1], nil
+        end
+    else
+        if current_idx < #chapters then
+            return chapters[current_idx + 1], nil
         end
     end
 
-    if best_candidate then
-        return best_candidate, nil
-    end
-
-    -- Fallback path for missing/ambiguous numbering: prefer source-order neighbor.
-    if current_idx > 1 then
-        return chapters[current_idx - 1], nil
-    end
-    if current_idx < #chapters then
-        return chapters[current_idx + 1], nil
-    end
-
     return nil, nil
+
 end
 
 return M
