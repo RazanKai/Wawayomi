@@ -91,6 +91,22 @@ function BlockingDownloadPopup:updateProgress(current, total)
         self.progress_label:setText(string.format("Page %d of %d", current, total))
         UIManager:setDirty(self, "partial")
         UIManager:forceRePaint()
+
+        if type(UIManager.processZMQs) == "function" then
+            UIManager:processZMQs()
+        end
+        if Device.input and type(Device.input.waitEvent) == "function" then
+            local time = require("ui/time")
+            local now = time.now()
+            local evs = Device.input:waitEvent(now, now)
+            if type(evs) == "table" then
+                for _, ev in ipairs(evs) do
+                    if type(UIManager.handleInputEvent) == "function" then
+                        UIManager:handleInputEvent(ev)
+                    end
+                end
+            end
+        end
     end
 end
 
