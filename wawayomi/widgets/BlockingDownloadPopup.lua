@@ -90,6 +90,7 @@ function BlockingDownloadPopup:updateProgress(current, total)
     if self.progress_label then
         self.progress_label:setText(string.format("Page %d of %d", current, total))
         UIManager:setDirty(self, "partial")
+        UIManager:forceRePaint()
     end
 end
 

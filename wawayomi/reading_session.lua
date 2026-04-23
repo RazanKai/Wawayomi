@@ -277,6 +277,7 @@ function M.open_chapter(opts)
         cancelled = cancelled,
     }
     UIManager:show(popup)
+    UIManager:forceRePaint()
 
     local prepared, prep_err = chapter_store.prepare_chapter(source_id, manga_id, chapter_id, {
         cancelled = cancelled,
