@@ -1,0 +1,133 @@
+name: Build Marvel Rivals ability assets
+
+on:
+  push:
+    branches: [marvel-rivals-assets-build]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build asset ZIP
+        env:
+          WIKI_API: https://marvelrivals.fandom.com/api.php
+        run: |
+          python -m pip install --quiet requests beautifulsoup4
+          python - <<'PY'
+          import os, re, io, json, zipfile, time
+          from pathlib import Path
+          import requests
+          from bs4 import BeautifulSoup
+
+          API = os.environ['WIKI_API']
+          S = requests.Session()
+          S.headers.update({'User-Agent': 'Mozilla/5.0 (compatible; MarvelRivalsAssetArchive/1.0)'})
+          OUT = Path('marvel-rivals-ability-assets')
+          OUT.mkdir(exist_ok=True)
+
+          def api(params):
+              r = S.get(API, params={**params, 'format':'json'}, timeout=30)
+              r.raise_for_status()
+              return r.json()
+
+          # Current hero pages are discovered from the wiki category instead of hard-coding the roster.
+          titles=[]
+          cont={}
+          while True:
+              p={'action':'query','list':'categorymembers','cmtitle':'Category:Heroes','cmnamespace':0,'cmlimit':500, **cont}
+              d=api(p); titles += [x['title'] for x in d['query']['categorymembers']]
+              if 'continue' not in d: break
+              cont=d['continue']
+          titles=[t for t in titles if t.lower() not in {'heroes','category:heroes'}]
+          titles=sorted(set(titles))
+          print('Heroes:', len(titles), titles)
+
+          downloaded=[]
+          seen=set()
+
+          def safe(s):
+              s=re.sub(r'[\\/:*?"<>|]+','-',s).strip(' .')
+              return s[:180] or 'asset'
+
+          for idx,title in enumerate(titles,1):
+              print(f'[{idx}/{len(titles)}] {title}')
+              try:
+                  html=S.get('https://marvelrivals.fandom.com/wiki/'+requests.utils.quote(title.replace(' ','_')),timeout=30).text
+                  soup=BeautifulSoup(html,'html.parser')
+                  root=OUT/safe(title)
+                  root.mkdir(parents=True,exist_ok=True)
+
+                  # Restrict collection to the abilities section and team-up abilities section.
+                  headings=soup.find_all(['h2','h3'])
+                  targets=[]
+                  active=False
+                  for h in headings:
+                      txt=' '.join(h.stripped_strings).lower()
+                      if txt in {'abilities','ability','team-up abilities','team up abilities'} or 'team-up abilities' in txt:
+                          active=True
+                          targets.append(h)
+                      elif active and txt and not ('ability' in txt or 'team-up' in txt or 'team up' in txt):
+                          active=False
+                  # Fandom's page markup often nests the ability tables after the heading. Walk siblings until next heading.
+                  blocks=[]
+                  for h in targets:
+                      node=h.find_next_sibling()
+                      while node and node.name not in ['h2','h3']:
+                          blocks.append(node); node=node.find_next_sibling()
+                  if not blocks:
+                      blocks=[soup]
+
+                  # Prefer images inside tables/cards under those sections. Skip portraits/backgrounds by dimensions/name heuristics.
+                  imgs=[]
+                  for b in blocks:
+                      imgs.extend(b.find_all('img'))
+                  if not imgs:
+                      imgs=soup.find_all('img')
+
+                  for im in imgs:
+                      src=im.get('data-src') or im.get('src') or im.get('data-image-key')
+                      if not src or not isinstance(src,str): continue
+                      if src.startswith('//'): src='https:'+src
+                      if src.startswith('/'): src='https://marvelrivals.fandom.com'+src
+                      if not src.startswith('http'): continue
+                      low=src.lower()
+                      if any(x in low for x in ['avatar','logo','fandom.com/skins','background','wallpaper']): continue
+                      # Fandom often serves thumbnails; strip thumbnail path to get original.
+                      src=re.sub(r'/scale-to-width-down/\d+', '', src)
+                      src=re.sub(r'/revision/latest/scale-to-width-down/\d+', '/revision/latest', src)
+                      src=src.split('?')[0]
+                      if src in seen: continue
+                      seen.add(src)
+                      try:
+                          rr=S.get(src,timeout=30)
+                          if rr.status_code!=200 or len(rr.content)<1000: continue
+                          ct=rr.headers.get('content-type','')
+                          if not ct.startswith('image/'): continue
+                          name=Path(src.split('/')[-1]).name
+                          # If an image is a thumbnail, preserve the filename but normalize extension.
+                          (root/name).write_bytes(rr.content)
+                          downloaded.append((title, name, src, len(rr.content)))
+                      except Exception as e:
+                          print('skip image',src,e)
+              except Exception as e:
+                  print('PAGE ERROR', title, e)
+
+          manifest={'source':'https://marvelrivals.fandom.com/wiki/','heroes':len(titles),'assets':downloaded}
+          (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+          with zipfile.ZipFile('marvel-rivals-ability-assets.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for p in OUT.rglob('*'):
+                  if p.is_file(): z.write(p,p.as_posix())
+          print('Downloaded assets:', len(downloaded))
+          print('ZIP bytes:', Path('marvel-rivals-ability-assets.zip').stat().st_size)
+          PY
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: marvel-rivals-ability-assets
+          path: marvel-rivals-ability-assets.zip
+          if-no-files-found: error
+          retention-days: 7
